@@ -1,17 +1,335 @@
 import './style.css';
+import { wizardMarkup } from './wizard-view';
+import { drawSprite, type SpriteAppearance } from './sprite';
+import { initialCharacterChoices } from './defaults';
+import { abilities, abilityRoll, backgrounds, classes, hitPoints, lineageTraits, modifier, originFeatDescription, pointBuyBudget, pointBuySpent, rollAbility, skillOverlaps, skills, speciesTraits, speed, validScores, type Background, type CharacterClass, type Species, type SpellList } from './rules';
 
-class GameApp {
-  constructor(private readonly root: HTMLElement) {}
+const app = document.querySelector<HTMLElement>('#app');
+if (!app) throw new Error('The game root element is missing.');
+const root: HTMLElement = app;
+const storageKey = 'what-looms-below-character-v1';
+const steps = ['General', 'Species', 'Class', 'Origin', 'Abilities', 'Level 1 choices'];
+let currentStep = 0;
+const selected = (value: FormDataEntryValue | null): string => typeof value === 'string' ? value : '';
+const list = (data: FormData, prefix: string, count: number): string[] => Array.from({ length: count }, (_, i) => selected(data.get(`${prefix}${i}`)));
+const unique = (values: string[]): boolean => values.every(Boolean) && new Set(values).size === values.length;
+const signed = (value: number): string => value >= 0 ? `+${value}` : `${value}`;
+const field = (data: FormData, name: string, fallback: string): string => selected(data.get(name)) || fallback;
 
-  public start(): void {
-    const heading = document.createElement('h1');
-    heading.textContent = 'What Looms Below';
-    const description = document.createElement('p');
-    description.textContent = 'A browser game in the making.';
-    this.root.replaceChildren(heading, description);
+function updatePointBuyTracker(form: HTMLFormElement): void {
+  const tracker = form.querySelector<HTMLElement>('#point-buy-tracker');
+  if (!tracker) return;
+  const data = new FormData(form);
+  const scores = abilities.map((_, index) => Number(data.get(`score${index}`)));
+  const spent = pointBuySpent(scores);
+  const remaining = spent === null ? null : pointBuyBudget - spent;
+  tracker.classList.toggle('overspent', remaining !== null && remaining < 0);
+  if (remaining === null) {
+    tracker.textContent = 'Points spent: — / 27. Enter a whole number from 8 to 15 for each ability to calculate the total.';
+  } else if (remaining < 0) {
+    tracker.textContent = `Points spent: ${spent} / ${pointBuyBudget}. Overspent by ${-remaining} ${remaining === -1 ? 'point' : 'points'}. Lower one or more scores.`;
+  } else {
+    tracker.textContent = `Points spent: ${spent} / ${pointBuyBudget}. Points remaining: ${remaining}.`;
   }
 }
 
-const root = document.querySelector<HTMLElement>('#app');
-if (!root) throw new Error('The game root element is missing.');
-new GameApp(root).start();
+function updatePortrait(form: HTMLFormElement): void {
+  const data = new FormData(form);
+  const appearance: SpriteAppearance = {
+    species: selected(data.get('species')) as Species,
+    characterClass: selected(data.get('class')) as CharacterClass,
+    skinColor: selected(data.get('skinColor')),
+    hairColor: selected(data.get('hairColor')),
+    outfitColor: selected(data.get('outfitColor')),
+    hairStyle: selected(data.get('hairStyle')) || 'Short',
+    beardStyle: selected(data.get('beardStyle')) || 'None',
+  };
+  for (const [id, kind] of [['overworld-sprite', 'overworld'], ['trainer-sprite', 'trainer'], ['class-sprite', 'trainer']] as const) {
+    const canvas = root.querySelector<HTMLCanvasElement>(`#${id}`);
+    if (!canvas) continue;
+    canvas.setAttribute('aria-label', `${kind === 'trainer' ? 'Full-art sprite' : 'Overworld sprite'} of a ${appearance.species} ${appearance.characterClass}, ${appearance.hairStyle.toLowerCase()} hair, ${appearance.beardStyle.toLowerCase()} beard`);
+    drawSprite(canvas, appearance, kind);
+  }
+}
+
+function markFields(form: HTMLFormElement, names: readonly string[]): void {
+  for (const name of names) {
+    const control = form.elements.namedItem(name);
+    if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) {
+      control.setAttribute('aria-invalid', 'true');
+      control.setAttribute('aria-describedby', 'errors');
+    }
+  }
+}
+function markDuplicateChoices(form: HTMLFormElement, data: FormData, prefix: string, count: number): void {
+  const values = list(data, prefix, count);
+  const duplicates = values.filter((value, index) => value && values.indexOf(value) !== index);
+  markFields(form, values.flatMap((value, index) => duplicates.includes(value) ? [`${prefix}${index}`] : []));
+}
+
+function validatePage(form: HTMLFormElement, pageIndex: number): boolean {
+  const page = form.querySelector<HTMLElement>(`.wizard-page[data-step="${pageIndex}"]`);
+  const errorBox = root.querySelector<HTMLElement>('#errors')!;
+  const data = new FormData(form);
+  let message = '';
+  page?.querySelectorAll('[aria-invalid="true"]').forEach(control => { control.removeAttribute('aria-invalid'); control.removeAttribute('aria-describedby'); });
+  page?.querySelector('.background-details')?.classList.remove('has-error');
+  const missing = page ? [...page.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[required]')].filter(control => !control.value.trim()) : [];
+  if (missing.length) { markFields(form, missing.map(control => control.name)); message = 'Complete the highlighted fields before continuing.'; }
+  if (!message && pageIndex === 1 && selected(data.get('species')) === 'Human') {
+    const feat = selected(data.get('humanFeat'));
+    const prefix = feat === 'Skilled' ? 'skilled' : feat === 'Magic Initiate' ? 'humanMagicCantrip' : '';
+    const count = feat === 'Skilled' ? 3 : 2;
+    if (prefix && !unique(list(data, prefix, count))) { markDuplicateChoices(form, data, prefix, count); message = 'Choose different options for the highlighted feat choices.'; }
+  }
+  if (!message && pageIndex === 2) {
+    const characterClass = selected(data.get('class')) as CharacterClass;
+    if (!unique(list(data, 'classSkill', classes[characterClass].count))) { markDuplicateChoices(form, data, 'classSkill', classes[characterClass].count); message = 'Choose different class skill proficiencies.'; }
+  }
+  if (!message && pageIndex === 3 && !unique(list(data, 'language', 2))) { markDuplicateChoices(form, data, 'language', 2); message = 'Choose two different languages.'; }
+  if (!message && pageIndex === 3 && ['Acolyte', 'Sage'].includes(selected(data.get('background'))) && !unique(list(data, 'backgroundMagicCantrip', 2))) {
+    markDuplicateChoices(form, data, 'backgroundMagicCantrip', 2); message = 'Choose two different background cantrips.';
+  }
+  if (!message && pageIndex === 3) {
+    const background = selected(data.get('background')) as Background;
+    const characterClass = selected(data.get('class')) as CharacterClass;
+    const ancestry = selected(data.get('species')) as Species;
+    const proficiencies = [
+      ...backgrounds[background].skills.map(skill => ({ skill, source: `${background} background` })),
+      ...list(data, 'classSkill', classes[characterClass].count).map(skill => ({ skill, source: `${characterClass} class` })),
+    ];
+    if (ancestry === 'Elf') proficiencies.push({ skill: selected(data.get('elfSkill')), source: 'Elf Keen Senses' });
+    if (ancestry === 'Human') {
+      proficiencies.push({ skill: selected(data.get('humanSkill')), source: 'Human Skillful' });
+      if (selected(data.get('humanFeat')) === 'Skilled') proficiencies.push(...list(data, 'skilled', 3).filter(value => skills.includes(value)).map(skill => ({ skill, source: 'Skilled feat' })));
+    }
+    const overlaps = skillOverlaps(proficiencies);
+    if (overlaps.length) {
+      if (overlaps.some(overlap => overlap.sources.includes(`${background} background`))) page?.querySelector('.background-details')?.classList.add('has-error');
+      message = `Overlapping skill ${overlaps.length === 1 ? 'proficiency' : 'proficiencies'}: ${overlaps.map(overlap => `${overlap.skill} (${overlap.sources.join(' and ')})`).join('; ')}. Go back to Species or Class to change a skill, or choose a different background on General.`;
+    }
+    if (!message && ancestry === 'Human' && selected(data.get('humanFeat')) === 'Magic Initiate') {
+      const humanList = selected(data.get('humanMagicList'));
+      if ((background === 'Acolyte' && humanList === 'Cleric') || (background === 'Sage' && humanList === 'Wizard')) {
+        page?.querySelector('.background-details')?.classList.add('has-error');
+        message = `Magic Initiate is selected twice with the ${humanList} spell list. Return to Species and choose a different spell list, or choose a different background on General.`;
+      }
+    }
+    if (!message && ancestry === 'Human' && ['Alert', 'Savage Attacker'].includes(selected(data.get('humanFeat'))) && selected(data.get('humanFeat')) === backgrounds[background].feat) {
+      page?.querySelector('.background-details')?.classList.add('has-error');
+      message = `${backgrounds[background].feat} is already selected as your Human feat. Return to Species and choose another feat, or choose a different background on General.`;
+    }
+  }
+  if (!message && pageIndex === 4) {
+    const scores = abilities.map((_, i) => Number(data.get(`score${i}`)));
+    const spent = pointBuySpent(scores);
+    if (selected(data.get('method')) === 'Point buy' && spent !== null && spent > pointBuyBudget) { markFields(form, abilities.map((_, i) => `score${i}`)); message = `You have overspent by ${spent - pointBuyBudget} ${spent - pointBuyBudget === 1 ? 'point' : 'points'}. Lower one or more scores before continuing.`; }
+    else if (!validScores(scores, selected(data.get('method')))) { markFields(form, abilities.map((_, i) => `score${i}`)); message = 'Check your highlighted ability scores and the chosen score method.'; }
+    else if (selected(data.get('method')) === 'Rolled scores' && scores.some((score, index) => {
+      const roll = abilityRoll(selected(data.get(`dice${index}`)).split(',').map(Number));
+      return !roll || roll.total !== score;
+    })) { markFields(form, abilities.map((_, i) => `score${i}`)); message = 'Each rolled score must match its four dice. Reroll any missing or invalid roll.'; }
+    else if (selected(data.get('bonusMode')) === '+2 and +1' && selected(data.get('bonus1')) === selected(data.get('bonus2'))) { markFields(form, ['bonus1', 'bonus2']); message = 'Choose two different abilities for the background increases.'; }
+  }
+  if (message) { errorBox.textContent = message; errorBox.hidden = false; errorBox.focus(); return false; }
+  errorBox.hidden = true;
+  return true;
+}
+
+function render(previous?: FormData): void {
+  const data = previous ?? initialCharacterChoices();
+  const characterClass = field(data, 'class', 'Fighter') as CharacterClass;
+  const ancestry = field(data, 'species', 'Human') as Species;
+  const background = field(data, 'background', 'Soldier') as Background;
+  const order = field(data, 'order', 'Warden');
+  const humanFeat = field(data, 'humanFeat', 'Skilled');
+  const method = field(data, 'method', 'Standard array');
+  const magicList = field(data, 'humanMagicList', 'Cleric') as SpellList;
+  root.innerHTML = wizardMarkup({ data, step: currentStep, steps, characterClass, ancestry, background, order, humanFeat, method, magicList });
+  const form = root.querySelector<HTMLFormElement>('#creator')!;
+  for (const [key, value] of data.entries()) {
+    const control = form.elements.namedItem(key);
+    if ((control instanceof HTMLInputElement || control instanceof HTMLSelectElement) && typeof value === 'string') control.value = value;
+  }
+  // Defaults are selected only on initial render or when a controlling choice changes.
+  for (const [name, fallback] of Object.entries({ class: characterClass, species: ancestry, background, method, bonusMode: '+2 and +1', order, humanFeat, humanMagicList: magicList, hairStyle: 'Short', beardStyle: 'None' })) {
+    const control = form.elements.namedItem(name);
+    if (control instanceof HTMLSelectElement && !control.value) control.value = fallback;
+  }
+  updatePortrait(form);
+  updatePointBuyTracker(form);
+  form.addEventListener('input', event => {
+    updatePortrait(form);
+    updatePointBuyTracker(form);
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) { event.target.removeAttribute('aria-invalid'); event.target.removeAttribute('aria-describedby'); }
+    if (currentStep === 4 && event.target instanceof HTMLInputElement && event.target.name.startsWith('score')) {
+      root.querySelector<HTMLElement>('#errors')!.hidden = true;
+    }
+  });
+  form.addEventListener('change', event => {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) return;
+    target.removeAttribute('aria-invalid');
+    target.removeAttribute('aria-describedby');
+    if (['class', 'species', 'background', 'method', 'bonusMode', 'order', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {
+      const next = new FormData(form);
+      if (target.name === 'class') for (const key of [...next.keys()]) if (/^(classSkill|classEquipment|expertise|mastery|druidCantrip|druidSpell)/.test(key)) next.delete(key);
+      if (target.name === 'background') for (const key of [...next.keys()]) if (/^(bonus1|bonus2|backgroundEquipment|backgroundMagic|gamingSet)/.test(key)) next.delete(key);
+      if (target.name === 'species') for (const key of [...next.keys()]) if (/^(lineage|size|speciesMagicAbility|elfSkill|highElfCantrip|human)/.test(key)) next.delete(key);
+      if (target.name === 'humanMagicList') for (const key of [...next.keys()]) if (/^humanMagic(Cantrip|Spell)/.test(key)) next.delete(key);
+      if (target.name === 'method' && target.value === 'Rolled scores') {
+        abilities.forEach((_, index) => {
+          const roll = rollAbility();
+          next.set(`dice${index}`, roll.dice.join(','));
+          next.set(`score${index}`, String(roll.total));
+        });
+      }
+      render(next);
+      root.querySelector<HTMLSelectElement>(`select[name="${target.name}"]`)?.focus();
+    }
+  });
+  form.querySelectorAll<HTMLButtonElement>('[data-roll]').forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.roll);
+    const roll = rollAbility();
+    const next = new FormData(form);
+    next.set(`dice${index}`, roll.dice.join(','));
+    next.set(`score${index}`, String(roll.total));
+    render(next);
+    root.querySelector<HTMLButtonElement>(`[data-roll="${index}"]`)?.focus();
+  }));
+  form.querySelectorAll<HTMLButtonElement>('[data-swap]').forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.swap);
+    const next = new FormData(form);
+    const destinationValue = selected(next.get(`swap${index}`));
+    if (!destinationValue) {
+      const control = form.elements.namedItem(`swap${index}`);
+      if (control instanceof HTMLSelectElement) { control.setAttribute('aria-invalid', 'true'); control.focus(); }
+      return;
+    }
+    const destination = Number(destinationValue);
+    for (const prefix of ['dice', 'score']) {
+      const first = selected(next.get(`${prefix}${index}`));
+      next.set(`${prefix}${index}`, selected(next.get(`${prefix}${destination}`)));
+      next.set(`${prefix}${destination}`, first);
+    }
+    next.delete(`swap${index}`);
+    render(next);
+    root.querySelector<HTMLButtonElement>(`[data-swap="${index}"]`)?.focus();
+  }));
+  const navigate = (nextStep: number): void => {
+    if (nextStep > currentStep && !validatePage(form, currentStep)) return;
+    const next = new FormData(form);
+    currentStep = nextStep;
+    render(next);
+    root.querySelector<HTMLElement>('.wizard-page:not([hidden]) h2')?.focus();
+  };
+  root.querySelector<HTMLButtonElement>('#next')?.addEventListener('click', () => navigate(currentStep + 1));
+  root.querySelector<HTMLButtonElement>('#back')?.addEventListener('click', () => navigate(currentStep - 1));
+  root.querySelectorAll<HTMLButtonElement>('[data-goto]').forEach(button => button.addEventListener('click', () => {
+    const destination = Number(button.dataset.goto);
+    if (destination <= currentStep) navigate(destination);
+  }));
+  form.addEventListener('submit', event => { event.preventDefault(); if (validatePage(form, currentStep)) createCharacter(form); });
+  root.querySelector<HTMLButtonElement>('#load')?.addEventListener('click', loadCharacter);
+}
+
+function createCharacter(form: HTMLFormElement): void {
+  const data = new FormData(form);
+  const characterClass = selected(data.get('class')) as CharacterClass;
+  const ancestry = selected(data.get('species')) as Species;
+  const background = selected(data.get('background')) as Background;
+  const errors: string[] = [];
+  const required = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[required]')];
+  if (required.some(element => !element.value.trim())) errors.push('Complete all required fields.');
+  const scores = abilities.map((_, i) => Number(data.get(`score${i}`)));
+  const method = selected(data.get('method'));
+  if (!validScores(scores, method)) errors.push('Check your ability scores and the chosen score method.');
+  const scoreMap = Object.fromEntries(abilities.map((ability, i) => [ability, scores[i]])) as Record<typeof abilities[number], number>;
+  if (selected(data.get('bonusMode')) === '+1 to all three') for (const ability of backgrounds[background].abilities) scoreMap[ability]++;
+  else {
+    const plusTwo = selected(data.get('bonus2')) as typeof abilities[number];
+    const plusOne = selected(data.get('bonus1')) as typeof abilities[number];
+    if (plusTwo === plusOne || !backgrounds[background].abilities.some(value => value === plusTwo) || !backgrounds[background].abilities.some(value => value === plusOne)) errors.push('Choose two different background abilities for +2 and +1.');
+    else { scoreMap[plusTwo] += 2; scoreMap[plusOne]++; }
+  }
+  if (Object.values(scoreMap).some(score => score > 20)) errors.push('Ability scores cannot exceed 20 after background increases.');
+  const checkChoices = (prefix: string, count: number, label: string): string[] => {
+    const values = list(data, prefix, count);
+    if (!unique(values)) { markDuplicateChoices(form, data, prefix, count); errors.push(`${label} must be distinct.`); }
+    return values;
+  };
+  const languageChoices = checkChoices('language', 2, 'Languages');
+  const classSkills = checkChoices('classSkill', classes[characterClass].count, 'Class skills');
+  const startingSkills = [...backgrounds[background].skills, ...classSkills];
+  if (ancestry === 'Human') startingSkills.push(selected(data.get('humanSkill')));
+  if (ancestry === 'Elf') startingSkills.push(selected(data.get('elfSkill')));
+  if (ancestry === 'Human' && selected(data.get('humanFeat')) === 'Skilled') startingSkills.push(...checkChoices('skilled', 3, 'Skilled choices').filter(value => skills.includes(value)));
+  if (ancestry === 'Human' && selected(data.get('humanFeat')) === 'Skilled') {
+    const knownTools = [background === 'Soldier' ? selected(data.get('gamingSet')) : backgrounds[background].tool, ...(characterClass === 'Rogue' ? ['Thieves’ Tools'] : characterClass === 'Druid' ? ['Herbalism Kit'] : [])];
+    if (list(data, 'skilled', 3).some(value => knownTools.includes(value))) errors.push('Skilled must grant new tool proficiencies.');
+  }
+  if (new Set(startingSkills).size !== startingSkills.length) errors.push('Choose different skill proficiencies; a proficiency cannot be gained twice.');
+  const expertise = characterClass === 'Rogue' ? checkChoices('expertise', 2, 'Expertise choices') : [];
+  if (expertise.some(value => !startingSkills.includes(value))) { markFields(form, expertise.flatMap((value, i) => startingSkills.includes(value) ? [] : [`expertise${i}`])); errors.push('Rogue Expertise must be in proficient skills.'); }
+  if (characterClass === 'Rogue' && languageChoices.includes(selected(data.get('rogueLanguage')))) { markFields(form, ['rogueLanguage']); errors.push('The Rogue’s extra language must be different from your other languages.'); }
+  if (characterClass !== 'Druid') checkChoices('mastery', characterClass === 'Fighter' ? 3 : 2, 'Weapon mastery choices');
+  if (characterClass === 'Druid') { checkChoices('druidCantrip', selected(data.get('order')) === 'Magician' ? 3 : 2, 'Druid cantrips'); checkChoices('druidSpell', 4, 'Prepared Druid spells'); }
+  if (background === 'Acolyte' || background === 'Sage') checkChoices('backgroundMagicCantrip', 2, 'Background cantrips');
+  if (ancestry === 'Human' && selected(data.get('humanFeat')) === 'Magic Initiate') {
+    checkChoices('humanMagicCantrip', 2, 'Human feat cantrips');
+    if ((background === 'Acolyte' && selected(data.get('humanMagicList')) === 'Cleric') || (background === 'Sage' && selected(data.get('humanMagicList')) === 'Wizard')) errors.push('A second Magic Initiate feat must use a different spell list.');
+  }
+  if (ancestry === 'Human' && ['Alert', 'Savage Attacker'].includes(selected(data.get('humanFeat'))) && selected(data.get('humanFeat')) === backgrounds[background].feat) errors.push('That Origin feat cannot be selected twice.');
+  const errorBox = root.querySelector<HTMLElement>('#errors')!;
+  if (errors.length) { errorBox.textContent = errors.join(' '); errorBox.hidden = false; errorBox.focus(); return; }
+  errorBox.hidden = true;
+  const entries = Object.fromEntries([...data.entries()].map(([key, value]) => [key, String(value)]));
+  const character = { version: 1, name: selected(data.get('name')).trim(), class: characterClass, level: 1, species: ancestry, background, size: selected(data.get('size')) || (['Gnome', 'Halfling'].includes(ancestry) ? 'Small' : 'Medium'), speed: speed(ancestry, selected(data.get('lineage'))), hitPoints: hitPoints(characterClass, scoreMap.Constitution, ancestry), proficiencyBonus: 2, scores: scoreMap, skills: startingSkills, expertise, languages: ['Common', ...languageChoices, ...(characterClass === 'Rogue' ? ['Thieves’ Cant', selected(data.get('rogueLanguage'))] : characterClass === 'Druid' ? ['Druidic'] : [])], choices: entries };
+  try { localStorage.setItem(storageKey, JSON.stringify(character)); } catch { errors.push('Your browser could not save this character locally.'); }
+  showCharacter(character, errors[0]);
+}
+
+type Character = { version: number; name: string; class: CharacterClass; level: number; species: Species; background: Background; size: string; speed: number; hitPoints: number; proficiencyBonus: number; scores: Record<typeof abilities[number], number>; skills: string[]; expertise: string[]; languages: string[]; choices: Record<string, string> };
+function showCharacter(character: Character, warning?: string): void {
+  const sheet = root.querySelector<HTMLElement>('#sheet')!;
+  sheet.replaceChildren(); sheet.hidden = false;
+  const add = (tag: string, text: string, parent: HTMLElement = sheet): HTMLElement => { const element = document.createElement(tag); element.textContent = text; parent.append(element); return element; };
+  add('p', 'YOUR LEVEL 1 CHARACTER').className = 'eyebrow';
+  add('h2', character.name);
+  add('p', `${character.species} ${character.class} · ${character.background} · ${character.choices.alignment}`);
+  if (character.choices.skinColor) add('p', `Appearance: skin ${character.choices.skinColor}, ${character.choices.hairStyle.toLowerCase()} hair (${character.choices.hairColor}), ${character.choices.beardStyle.toLowerCase()} beard, outfit ${character.choices.outfitColor || '#557864'}.`);
+  if (warning) add('p', warning);
+  add('p', `Hit points ${character.hitPoints}  ·  Speed ${character.speed} ft.  ·  ${character.size}  ·  Proficiency bonus +2`);
+  add('h3', 'Ability scores');
+  add('p', abilities.map(ability => `${ability} ${character.scores[ability]} (${signed(modifier(character.scores[ability]))})`).join('  ·  '));
+  add('h3', 'Proficiencies & languages');
+  add('p', `Skills: ${character.skills.join(', ')}${character.expertise.length ? ` · Expertise: ${character.expertise.join(', ')}` : ''}`);
+  add('p', `Saving throws: ${classes[character.class].saves}. ${classes[character.class].proficiencies}.`);
+  add('p', `Background tool proficiency: ${character.background === 'Soldier' ? character.choices.gamingSet : backgrounds[character.background].tool}.`);
+  add('p', `Languages: ${character.languages.join(', ')}.`);
+  add('h3', 'Features');
+  add('p', speciesTraits[character.species]); add('p', classes[character.class].features); add('p', `Background feat: ${backgrounds[character.background].feat}.`);
+  const featName = backgrounds[character.background].feat.startsWith('Magic Initiate') ? 'Magic Initiate' : backgrounds[character.background].feat;
+  add('p', `${featName}: ${originFeatDescription(featName)}`);
+  if (character.species === 'Human' && character.choices.humanFeat) add('p', `${character.choices.humanFeat}: ${originFeatDescription(character.choices.humanFeat)}`);
+  const lineage = character.choices.lineage;
+  if (lineage && lineageTraits[lineage]) add('p', `${lineage}: ${lineageTraits[lineage]}`);
+  if (character.species === 'Dragonborn' && lineage) add('p', `Draconic ancestry: ${lineage}.`);
+  if (character.class === 'Druid') add('p', character.choices.order === 'Warden' ? 'Warden: martial weapon proficiency and medium armor training.' : 'Magician: an extra Druid cantrip and a bonus to Arcana and Nature checks equal to your Wisdom modifier (minimum +1).');
+  add('h3', 'Your choices');
+  const descriptions: Record<string, string> = { lineage: 'Lineage', speciesMagicAbility: 'Species spellcasting ability', highElfCantrip: 'High Elf cantrip', humanFeat: 'Human feat', fightingStyle: 'Fighting Style', order: 'Primal Order', gamingSet: 'Gaming set', backgroundEquipment: 'Background equipment', classEquipment: 'Class equipment', humanMagicList: 'Human Magic Initiate list', backgroundMagicAbility: 'Background spellcasting ability', humanMagicAbility: 'Human feat spellcasting ability', backgroundMagicSpell: 'Background feat spell', humanMagicSpell: 'Human feat spell' };
+  for (const [key, label] of Object.entries(descriptions)) if (character.choices[key]) add('p', `${label}: ${character.choices[key]}`);
+  for (const [prefix, label] of [['mastery', 'Weapon masteries'], ['druidCantrip', 'Druid cantrips'], ['druidSpell', 'Druid prepared spells'], ['backgroundMagicCantrip', 'Background feat cantrips'], ['humanMagicCantrip', 'Human feat cantrips'], ['skilled', 'Skilled proficiencies']] as const) {
+    const values = Object.entries(character.choices).filter(([key]) => new RegExp(`^${prefix}\\d+$`).test(key)).map(([, value]) => value);
+    if (values.length) add('p', `${label}: ${values.join(', ')}`);
+  }
+  if (character.class === 'Druid') add('p', `Druid spell save DC ${8 + 2 + modifier(character.scores.Wisdom)}; spell attack ${signed(2 + modifier(character.scores.Wisdom))}; Speak with Animals is always prepared.`);
+  const exportButton = document.createElement('button'); exportButton.type = 'button'; exportButton.className = 'secondary'; exportButton.textContent = 'Download character JSON';
+  exportButton.addEventListener('click', () => { const url = URL.createObjectURL(new Blob([JSON.stringify(character, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = 'character.json'; link.click(); URL.revokeObjectURL(url); });
+  sheet.append(exportButton); sheet.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function loadCharacter(): void {
+  try { const saved = localStorage.getItem(storageKey); if (saved) { const character = JSON.parse(saved) as Character; if (character.version === 1 && character.name && character.class in classes && character.species in speciesTraits && character.background in backgrounds) { showCharacter(character); return; } } } catch { /* Storage may be unavailable or malformed. */ }
+  const errors = root.querySelector<HTMLElement>('#errors')!; errors.hidden = false; errors.textContent = 'No saved character is available on this device.'; errors.focus();
+}
+render();
