@@ -1,6 +1,14 @@
 # What Looms Below
 
-A TypeScript browser game in development. The game concept is still to be decided.
+A TypeScript browser RPG in development.
+
+## Explore Icarel
+
+Select **Explore Icarel** in the character creator or open `?icarel` on the game URL. The prototype uses the character saved in this browser on the same origin, or the starter Fighter if there is no save. Walking does not change your save.
+
+Use **ZQSD** or the **arrow keys** to move relative to the screen, **A / E** to rotate in quarter turns, and **G** to toggle the grid. Touch controls appear on small screens and touch devices. Hold two directions together to walk along a grid edge. The two stairways lead to the hall and the cottage. You can also walk out onto the pier. Combat is not implemented.
+
+The canvas renderer projects a shared 3D terrain map and depth-sorts directional 2D sprites. The village sprite sheets in `public/icarel` were generated for this project from the Icarel concept art. The hero uses the same credited LPC assets as the character creator.
 
 ## Character creation
 
@@ -42,5 +50,3 @@ With Node.js 22.18 or later, run `node --experimental-strip-types --test tests/*
 ## GitHub Pages
 
 The included workflow builds and deploys pushes to `main`. In the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source. The build uses relative asset paths so it can be served from a repository subpath. Once deployed, the default address is `https://<organization>.github.io/<repository>/`.
-
-The repository does not yet contain gameplay beyond character creation.

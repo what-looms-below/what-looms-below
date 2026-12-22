@@ -1,0 +1,153 @@
+import { halfHeight, halfWidth, project, rise, tile, type Point } from './map.ts';
+
+type Context = CanvasRenderingContext2D;
+export const origin = 960;
+const sand = ['#ffda92', '#ffda94', '#ffd58b', '#ffda93'];
+const grass = ['#92c642', '#9acd48', '#aad450', '#94c33c'];
+
+// Sample a stable pattern in world space so the sand and grass don't shimmer while walking.
+function noise(x: number, y: number) {
+  const value = Math.sin(x * 91.3 + y * 157.7) * 43758.54;
+  return value - Math.floor(value);
+}
+
+function polygon(ctx: Context, color: string, ...points: Point[]) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (const point of points) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+
+function ocean(ctx: Context) {
+  const water = ctx.createLinearGradient(0, -450, 0, 500);
+  water.addColorStop(0, '#0865ad');
+  water.addColorStop(.48, '#069bce');
+  water.addColorStop(1, '#0867b6');
+  ctx.fillStyle = water;
+  ctx.fillRect(-origin, -origin, origin * 2, origin * 2);
+  for (let i = 0; i < 26000; i++) {
+    const x = Math.floor(noise(i, 1) * 1600) - 800;
+    const y = Math.floor(noise(i, 2) * 1100) - 550;
+    ctx.fillStyle = ['#65ecff99', '#04379038', '#28dfff66', '#e4ffffcc', '#057cbb88'][i % 5];
+    ctx.fillRect(x, y, 2 + i % 11, 1 + i % 2);
+    ctx.fillRect(x + i % 11, y - 1, 3, 1);
+  }
+}
+
+function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number) {
+  const cell = tile(x, y);
+  const shore = y >= -1 && x <= 16;
+  const surface = cell?.surface ?? (y < 0 || x > 15 ? (shore ? 'beach' : 'surf') : 'grass');
+  const z = cell?.z ?? (surface === 'grass' ? 0 : -1);
+  const at = (u: number, v: number, height: number) => project({ x: x + u, y: y + v }, height, angle);
+  const count = surface === 'stairs' ? 4 : surface === 'pier' ? 5 : 1;
+  for (let i = 0; i < count; i++) {
+    const step = angle === 2 || angle === 3 ? count - 1 - i : i;
+    const left = step / count - .5;
+    const right = left + 1 / count;
+    const h = surface === 'stairs' ? z - (left + right) / (x === 8 ? 2 : 3) : z;
+    const points = [at(left, -.5, h), at(right, -.5, h), at(right, .5, h), at(left, .5, h)];
+    const p = at((left + right) / 2, 0, h);
+    const green = surface === 'grass';
+    for (let edge = 0; edge < 4; edge++) {
+      const a = points[edge], b = points[(edge + 1) % 4];
+      if (b.x >= a.x) continue;
+      const side = edge === 1 || edge === 3;
+      const offset = edge < 2 ? 1 : -1;
+      const neighbor = tile(x + (side ? offset : 0), y - (side ? 0 : offset));
+      const internal = side && (edge === 1 ? step < count - 1 : step > 0);
+      const base = internal ? h - (surface === 'stairs' ? .25 : .08)
+        : neighbor?.surface === 'stairs' ? 0 : neighbor?.z ?? -1;
+      const drop = Math.round((h - base) * rise);
+      if (drop <= 0) continue;
+      const light = a.y < b.y;
+      const wall = surface === 'pier' ? '#73372d' : surface === 'stairs' ? '#ae8471' : light ? '#947c85' : '#655975';
+      polygon(ctx, wall, a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop });
+      if (surface === 'pier') continue;
+      for (let k = 0; k < drop - 4; k += 6) {
+        for (let j = 0; j < a.x - b.x; j++) {
+          const t = j / (a.x - b.x);
+          const stripe = Math.floor((j + k) / 8);
+          ctx.fillStyle = (light ? ['#cfaca0','#e1b99c','#b28d86'] : ['#82728b','#968092','#726880'])[Math.floor(noise(x + stripe, y + k) * 3)];
+          if (j === 0 || (j + k) % 8 === 0) ctx.fillStyle = wall;
+          if (green && k < noise(j + x, y) * 9) ctx.fillStyle = j % 3 ? '#567a32' : '#98c338';
+          ctx.fillRect(a.x - j, Math.round(a.y + (b.y - a.y) * t) + k, 1, Math.min(5, drop - k));
+        }
+      }
+    }
+    const variant = Math.floor(noise(x, y) * 4);
+    const fill = green ? grass[variant] : surface === 'pier' ? ['#c77945','#e89d57','#d58746'][step % 3]
+      : surface === 'stairs' ? '#ffe0b6' : surface === 'surf' ? '#42d8dc' : sand[variant];
+    polygon(ctx, fill, ...points);
+    if (count > 1) {
+      ctx.strokeStyle = surface === 'pier' ? '#8a492b' : '#a98372';
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      ctx.lineTo(points[3].x, points[3].y);
+      ctx.stroke();
+      if (surface === 'pier') {
+        const end = at(left, .5, h);
+        ctx.fillStyle = '#713a28';
+        ctx.fillRect(Math.round(end.x), Math.round(end.y), 2, 1);
+      }
+      continue;
+    }
+    for (let j = 0; j < (green ? 95 : 43); j++) {
+      const u = noise(x + j, y) - .5, v = noise(x, y - j) - .5;
+      const px = Math.round(p.x + (u - v) * halfWidth), py = Math.round(p.y + (u + v) * halfHeight);
+      ctx.fillStyle = green ? ['#659f35','#c2e753','#e0ed71','#78aa30'][j % 4]
+        : surface === 'surf' ? '#dbffff' : ['#efb76f','#fff1b7','#f7c37a'][j % 3];
+      ctx.fillRect(px, py, 1 + j % 3, green ? 1 + j % 2 : 1);
+    }
+    if (surface === 'surf') {
+      for (let j = 0; j < 42; j++) {
+        const u = j / 42 - .5;
+        const wave = .32 + .09 * Math.sin(j / 7) + .08 * noise(j, x + y);
+        const foam = x === 17 ? at(-wave, u, z) : at(u, wave, z);
+        ctx.fillStyle = j % 3 ? '#fffce1' : '#b1ffed';
+        ctx.fillRect(Math.round(foam.x), Math.round(foam.y), 2, j % 4 + 1);
+      }
+    }
+    if (grid && cell) {
+      ctx.beginPath();
+      for (const corner of points) ctx.lineTo(corner.x, corner.y);
+      ctx.closePath();
+      ctx.strokeStyle = '#fff9dcaa';
+      ctx.stroke();
+    }
+  }
+}
+
+export function paintTerrain(angle: number, grid: boolean) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = origin * 2;
+  const ctx = canvas.getContext('2d')!;
+  ctx.translate(origin, origin);
+  ocean(ctx);
+  const cells = [];
+  for (let x = -17; x <= 17; x++) {
+    for (let y = -2; y <= 31; y++) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
+  }
+  for (let y = -5; y < -2; y++) {
+    for (const x of [9, 10]) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
+  }
+  for (const cell of cells.sort((a, b) => a.depth - b.depth)) ground(ctx, angle, grid, cell.x, cell.y);
+  for (const x of [8.6, 10.4]) {
+    for (const y of [-.65, -2.25, -3.8, -5.35]) {
+      const post = project({ x, y }, 0, angle);
+      const px = Math.round(post.x), py = Math.round(post.y);
+      ctx.fillStyle = '#502937';
+      ctx.fillRect(px - 5, py - 13, 10, 17);
+      ctx.fillStyle = '#b46334';
+      ctx.fillRect(px - 4, py - 12, 8, 15);
+      ctx.fillStyle = '#f69944';
+      ctx.fillRect(px - 3, py - 12, 3, 14);
+      ctx.fillStyle = '#ffdb87';
+      ctx.fillRect(px - 4, py - 13, 8, 4);
+    }
+  }
+  return canvas;
+}

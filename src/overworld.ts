@@ -147,21 +147,40 @@ export class OverworldRenderer {
     const revision = this.revision;
     const context = canvas.getContext('2d');
     if (!context) return;
-    const layers = overworldLayers(appearance);
-    const images = await Promise.all(layers.map(layer => this.layer(layer, appearance))).catch(error => {
+    const strip = await this.walkStrip(appearance, this.direction).catch(error => {
       if (revision !== this.revision) return;
       context.clearRect(0, 0, canvas.width, canvas.height);
       throw error;
     });
-    if (!images || revision !== this.revision || !canvas.isConnected) return;
+    if (!strip || revision !== this.revision || !canvas.isConnected) return;
+    const bands = bodyBands(appearance.species);
+    context.imageSmoothingEnabled = false;
+    const paint = () => {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      for (const band of bands) {
+        context.drawImage(strip, this.frame * frameSize, band.sourceY, frameSize, band.rows,
+          band.x, band.y, band.width, band.height);
+      }
+    };
+    paint();
+    if (!this.paused) {
+      this.timer = window.setInterval(() => {
+        this.frame = nextStep(this.frame);
+        paint();
+      }, stepMilliseconds);
+    }
+    return true;
+  }
 
+  async walkStrip(appearance: SpriteAppearance, direction: Direction) {
+    const layers = overworldLayers(appearance);
+    const images = await Promise.all(layers.map(layer => this.layer(layer, appearance)));
     // Composite one row once. Each animation tick then copies a single tile.
     const strip = document.createElement('canvas');
     strip.width = sheetWidth;
     strip.height = frameSize;
     const row = strip.getContext('2d');
-    if (!row) return;
-    const direction = this.direction;
+    if (!row) throw new Error('Canvas unavailable');
     const sourceY = directions.indexOf(direction) * frameSize;
     const headY = appearance.gender === 'Male' ? 0 : 2;
     const dragon = appearance.species === 'Dragonborn';
@@ -182,23 +201,6 @@ export class OverworldRenderer {
       if (path.startsWith('head/heads/')) drawDetails(row, headDetails(appearance, direction), direction, headY);
     });
     drawDetails(row, foregroundDetails(appearance, direction), direction, headY);
-
-    const bands = bodyBands(appearance.species);
-    context.imageSmoothingEnabled = false;
-    const paint = () => {
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      for (const band of bands) {
-        context.drawImage(strip, this.frame * frameSize, band.sourceY, frameSize, band.rows,
-          band.x, band.y, band.width, band.height);
-      }
-    };
-    paint();
-    if (!this.paused) {
-      this.timer = window.setInterval(() => {
-        this.frame = nextStep(this.frame);
-        paint();
-      }, stepMilliseconds);
-    }
-    return true;
+    return strip;
   }
 }

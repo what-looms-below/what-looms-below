@@ -40,23 +40,30 @@ const overworld = new OverworldRenderer();
 
 function updatePortrait(form: HTMLFormElement): void {
   if (currentStep !== 1) return;
-  const data = new FormData(form);
-  const appearance: SpriteAppearance = {
+  const appearance = readAppearance(new FormData(form));
+  paintPortrait(form, appearance);
+}
+
+function readAppearance(data: FormData): SpriteAppearance {
+  return {
     species: selected(data.get('species')) as Species,
     characterClass: selected(data.get('class')) as CharacterClass,
     headwear: selected(data.get('headwear')) || 'None',
     eyewear: selected(data.get('eyewear')) || 'None',
     primaryColor: selected(data.get('primaryColor')),
     secondaryColor: selected(data.get('secondaryColor')),
-    eyeColor: selected(data.get('eyeColor')),
+    eyeColor: field(data, 'eyeColor', '#448681'),
     hornShape: selected(data.get('hornShape')) || undefined,
-    skinColor: selected(data.get('skinColor')),
-    hairColor: selected(data.get('hairColor')),
-    beardColor: selected(data.get('beardColor')),
+    skinColor: field(data, 'skinColor', '#bc8064'),
+    hairColor: field(data, 'hairColor', '#342b28'),
+    beardColor: field(data, 'beardColor', '#342b28'),
     gender: selected(data.get('gender')) || 'Neutral',
     hairStyle: selected(data.get('hairStyle')) || 'Short',
     beardStyle: selected(data.get('beardStyle')) || 'None',
   };
+}
+
+function paintPortrait(form: HTMLFormElement, appearance: SpriteAppearance) {
   for (const [id, kind] of [['face-sprite', 'face'], ['overworld-sprite', 'overworld']] as const) {
     const canvas = root.querySelector<HTMLCanvasElement>(`#${id}`);
     if (!canvas) continue;
@@ -361,6 +368,10 @@ function showCharacter(character: Character, warning?: string): void {
   const add = (tag: string, text: string, parent: HTMLElement = sheet): HTMLElement => { const element = document.createElement(tag); element.textContent = text; parent.append(element); return element; };
   add('p', 'YOUR LEVEL 1 CHARACTER').className = 'eyebrow';
   add('h2', character.name);
+  const explore = document.createElement('a');
+  explore.href = '?icarel';
+  explore.textContent = 'Explore Icarel →';
+  if (!warning) sheet.append(explore);
   add('p', `${character.species} ${character.class} · ${character.background} · ${character.choices.alignment}`);
   const { headwear, eyewear, primaryColor, secondaryColor } = character.choices;
   if (primaryColor && secondaryColor) {
@@ -407,4 +418,27 @@ function loadCharacter(): void {
   try { const saved = localStorage.getItem(storageKey); if (saved) { const character = JSON.parse(saved) as Character; if (character.version === 1 && character.name && character.class in classes && character.species in speciesTraits && character.background in backgrounds) { showCharacter(character); return; } } } catch { /* Storage may be unavailable or malformed. */ }
   const errors = root.querySelector<HTMLElement>('#errors')!; errors.hidden = false; errors.textContent = 'No saved character is available on this device.'; errors.focus();
 }
-render();
+function villageHero() {
+  const data = initialCharacterChoices();
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null') as Character | null;
+    if (saved?.version === 1 && Object.hasOwn(classes, saved.class) && Object.hasOwn(speciesTraits, saved.species)) {
+      for (const [key, value] of Object.entries(saved.choices)) {
+        if (typeof value === 'string') data.set(key, value);
+      }
+      data.set('name', saved.name);
+      data.set('class', saved.class);
+      data.set('species', saved.species);
+    }
+  } catch { /* Use the starter hero when storage is unavailable. */ }
+  const appearance = readAppearance(data);
+  const outfit = outfits[appearance.characterClass];
+  appearance.primaryColor ||= outfit.primaryColor;
+  appearance.secondaryColor ||= outfit.secondaryColor;
+  return { name: field(data, 'name', 'The intrepid hero'), appearance };
+}
+
+if (new URLSearchParams(location.search).has('icarel')) {
+  const hero = villageHero();
+  void import('./icarel/play').then(({ play }) => play(root, hero.name, hero.appearance));
+} else render();
