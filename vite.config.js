@@ -1,0 +1,14 @@
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        game: resolve('index.html'),
+        devTools: resolve('dev-tools/index.html'),
+        spriteCreator: resolve('dev-tools/sprite-creator.html'),
+      },
+    },
+  },
+});

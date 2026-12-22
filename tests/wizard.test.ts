@@ -14,12 +14,14 @@ test('wizard displays one topic at a time in the requested order', () => {
   const pages = [...html.matchAll(/<section class="wizard-page" data-step="(\d)"([^>]*)>/g)];
   assert.deepEqual(pages.map(page => Number(page[1])), [0, 1, 2, 3, 4, 5]);
   assert.deepEqual(pages.filter(page => !page[2].includes('hidden')).map(page => Number(page[1])), [1]);
+  assert.match(html, /name="gender"/);
+  assert.match(html, /id="face-sprite" width="64" height="64"/);
   assert.match(html, /name="skinColor"/);
   assert.match(html, /name="hairStyle"/);
   assert.match(html, /name="beardStyle"/);
   assert.match(html, /name="outfitColor"/);
   assert.match(html, /id="overworld-sprite" width="16" height="24"/);
-  assert.match(html, /id="trainer-sprite" width="64" height="80"/);
+  assert.deepEqual([...html.matchAll(/<canvas id="([^"]+)"/g)].map(match => match[1]), ['overworld-sprite', 'face-sprite']);
 });
 
 test('class proficiencies are on the class page, separate from level-one choices', () => {

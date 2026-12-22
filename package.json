@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/prepare-sprite-generator.mjs && vite",
     "check": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build --base=./",
+    "build": "node scripts/prepare-sprite-generator.mjs && tsc --noEmit && vite build --base=./",
+    "prepare:sprites": "node scripts/prepare-sprite-generator.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {

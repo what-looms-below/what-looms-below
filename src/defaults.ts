@@ -14,7 +14,7 @@ export function initialCharacterChoices(): FormData {
     language0: 'Dwarvish', language1: 'Elvish',
     method: 'Standard array', bonusMode: '+2 and +1', bonus2: 'Strength', bonus1: 'Dexterity',
     fightingStyle: 'Defense', mastery0: 'Greatsword', mastery1: 'Flail', mastery2: 'Javelin',
-    hairStyle: 'Short', beardStyle: 'None',
+    gender: 'Neutral', hairStyle: 'Short', beardStyle: 'None',
   };
   for (const [name, value] of Object.entries(defaults)) choices.set(name, value);
   return choices;

@@ -1,3 +1,5 @@
 node_modules/
 dist/
+vendor/
+public/lpc-generator/
 .DS_Store

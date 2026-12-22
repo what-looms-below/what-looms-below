@@ -1,0 +1,4 @@
+/* Each expanded category contains the next level in a sibling .ml-4 wrapper. */
+.category-tree-panel .tree-label + .ml-4 {
+  margin-left: 1.5rem !important;
+}
