@@ -4,7 +4,7 @@ A TypeScript browser game in development. The game concept is still to be decide
 
 ## Character creation
 
-Create a level 1 Fighter, Rogue, or Druid using the nine species and four named backgrounds in the SRD. The six-step creator covers general information, species and appearance, class and skills, origin, ability scores, and level-one class choices. The species step includes a 64×64 face portrait alongside the overworld sprite with cosmetic skin, hair and outfit colors, hair style, and beard style controls. Both sprites reflect the chosen species and class. Navigate back to revise earlier choices. The resulting character is saved in this browser's local storage and can also be downloaded as JSON. Saving a new character replaces the previously saved character on that device.
+Create a level 1 Fighter, Rogue, or Druid using the nine species and four named backgrounds in the SRD. The six-step creator covers general information, species and appearance, class and skills, origin, ability scores, and level-one class choices. The species step includes a 64×64 face portrait alongside the overworld sprite with controls for gender, skin color, independent hair and facial hair styles and colors, headwear, round glasses, and two outfit colors. Both sprites reflect the chosen species and class. Navigate back to revise earlier choices. The resulting character is saved in this browser's local storage and can also be downloaded as JSON. Saving a new character replaces the previously saved character on that device.
 
 The creator records starting equipment and class and species features; it does not yet provide an equipment shop, a complete interactive character sheet, custom backgrounds, or level advancement. Rolled ability scores use four dice with the lowest discarded; rolls can be rerolled or swapped between abilities.
 
@@ -14,7 +14,7 @@ A new wizard starts with an editable example character, “The intrepid hero,”
 
 ## Art direction
 
-Character art uses original pixel sprites inspired by the compact overworld characters in [Pokémon FireRed / LeafGreen](https://www.spriters-resource.com/game_boy_advance/pokemonfireredleafgreen/). The original face portraits take inspiration from the [Final Fantasy Tactics Advance portrait sheet](https://www.spriters-resource.com/game_boy_advance/fftacticsadv/asset/10395/). Gender changes the portrait’s jaw, eyes and brows and defaults to Neutral. All hair and beard styles remain available.
+The overworld preview layers front-facing idle frames from the bundled Universal LPC generator. The primary color dyes the shirt or tunic. The secondary color dyes Fighter pauldrons, the Rogue scarf or the Druid cloak. Changing class updates default colors and keeps custom dyes. Headwear and glasses can be combined. See the [artwork credits](public/sprite-credits.txt) for artists, licenses and modifications. The original face portraits take inspiration from the [Final Fantasy Tactics Advance portrait sheet](https://www.spriters-resource.com/game_boy_advance/fftacticsadv/asset/10395/). Gender changes the portrait’s jaw, eyes and brows and defaults to Neutral. All hair and beard styles remain available.
 
 ## Rules reference
 
@@ -33,7 +33,7 @@ npm run dev
 
 The Dev tools page links to a self-hosted copy of the [Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator). The first development or production build downloads a pinned upstream revision, installs its build dependencies, and builds its artwork catalog. This requires Git, internet access, and Node.js 22.19 or later; subsequent builds reuse the generated copy. The generator runs locally in the browser once deployed. To refresh the local copy, remove `public/lpc-generator` and rerun the build.
 
-The generator's code is GPL-3.0; its artwork has various licenses. Use its credits export and follow the licenses for each selected asset before distributing generated sprites. The generator is a separate tool and does not change the character creator's existing sprites.
+The generator's code is GPL-3.0; its artwork has various licenses. Use its credits export and follow the licenses for each selected asset before distributing generated sprites. The character designer uses a curated subset of the same sheets. Changes in the standalone generator do not affect your character.
 
 Run `npm run check` to type-check and `npm run build` to create the static site in `dist/`. Run `npm run preview` to serve the production build locally.
 

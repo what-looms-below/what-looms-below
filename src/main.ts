@@ -1,6 +1,8 @@
 import './style.css';
 import { wizardMarkup } from './wizard-view';
-import { drawSprite, type SpriteAppearance } from './sprite';
+import { outfits, type SpriteAppearance } from './sprite';
+import { facePixels } from './face';
+import { OverworldRenderer } from './overworld';
 import { initialCharacterChoices } from './defaults';
 import { abilities, abilityRoll, backgrounds, classes, hitPoints, lineageTraits, modifier, originFeatDescription, pointBuyBudget, pointBuySpent, rollAbility, skillOverlaps, skills, speciesTraits, speed, validScores, type Background, type CharacterClass, type Species, type SpellList } from './rules';
 
@@ -33,14 +35,21 @@ function updatePointBuyTracker(form: HTMLFormElement): void {
   }
 }
 
+const overworld = new OverworldRenderer();
+
 function updatePortrait(form: HTMLFormElement): void {
+  if (currentStep !== 1) return;
   const data = new FormData(form);
   const appearance: SpriteAppearance = {
     species: selected(data.get('species')) as Species,
     characterClass: selected(data.get('class')) as CharacterClass,
+    headwear: selected(data.get('headwear')) || 'None',
+    eyewear: selected(data.get('eyewear')) || 'None',
+    primaryColor: selected(data.get('primaryColor')),
+    secondaryColor: selected(data.get('secondaryColor')),
     skinColor: selected(data.get('skinColor')),
     hairColor: selected(data.get('hairColor')),
-    outfitColor: selected(data.get('outfitColor')),
+    beardColor: selected(data.get('beardColor')),
     gender: selected(data.get('gender')) || 'Neutral',
     hairStyle: selected(data.get('hairStyle')) || 'Short',
     beardStyle: selected(data.get('beardStyle')) || 'None',
@@ -48,8 +57,27 @@ function updatePortrait(form: HTMLFormElement): void {
   for (const [id, kind] of [['face-sprite', 'face'], ['overworld-sprite', 'overworld']] as const) {
     const canvas = root.querySelector<HTMLCanvasElement>(`#${id}`);
     if (!canvas) continue;
-    canvas.setAttribute('aria-label', `${kind === 'face' ? appearance.gender + ' face portrait' : 'Overworld sprite'} of a ${appearance.species} ${appearance.characterClass}, ${appearance.hairStyle.toLowerCase()} hair, ${appearance.beardStyle.toLowerCase()} beard`);
-    drawSprite(canvas, appearance, kind);
+    const hair = appearance.hairStyle === 'Bald' ? 'bald' : appearance.hairStyle.toLowerCase() + ' hair';
+    const beard = appearance.beardStyle === 'None' ? 'no beard' : appearance.beardStyle.toLowerCase() + ' beard';
+    const accessories = [appearance.headwear, appearance.eyewear].filter(value => value !== 'None');
+    const label = kind === 'face' ? 'Face portrait' : 'Overworld sprite';
+    canvas.setAttribute('aria-label', [`${label}, ${appearance.gender} ${appearance.species} ${appearance.characterClass}, ${hair}, ${beard}`, ...accessories].join(', '));
+    if (kind === 'face') {
+      const context = canvas.getContext('2d');
+      if (!context) continue;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      for (const pixel of facePixels(appearance)) {
+        context.fillStyle = pixel.color;
+        context.fillRect(pixel.x, pixel.y, pixel.width, pixel.height);
+      }
+    } else {
+      const warning = form.querySelector<HTMLElement>('#sprite-error')!;
+      overworld.draw(canvas, appearance).then(drawn => {
+        if (drawn) warning.hidden = true;
+      }).catch(() => {
+        warning.hidden = false;
+      });
+    }
   }
 }
 
@@ -153,7 +181,7 @@ function render(previous?: FormData): void {
     if ((control instanceof HTMLInputElement || control instanceof HTMLSelectElement) && typeof value === 'string') control.value = value;
   }
   // Defaults are selected only on initial render or when a controlling choice changes.
-  for (const [name, fallback] of Object.entries({ class: characterClass, species: ancestry, background, method, bonusMode: '+2 and +1', order, humanFeat, humanMagicList: magicList, gender: 'Neutral', hairStyle: 'Short', beardStyle: 'None' })) {
+  for (const [name, fallback] of Object.entries({ class: characterClass, species: ancestry, background, method, bonusMode: '+2 and +1', order, humanFeat, humanMagicList: magicList, gender: 'Neutral', hairStyle: 'Short', beardStyle: 'None', headwear: 'None', eyewear: 'None' })) {
     const control = form.elements.namedItem(name);
     if (control instanceof HTMLSelectElement && !control.value) control.value = fallback;
   }
@@ -174,6 +202,12 @@ function render(previous?: FormData): void {
     target.removeAttribute('aria-describedby');
     if (['class', 'species', 'background', 'method', 'bonusMode', 'order', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {
       const next = new FormData(form);
+      // Keep custom dyes when changing class, but replace untouched defaults.
+      if (target.name === 'class') {
+        for (const key of ['primaryColor', 'secondaryColor'] as const) {
+          if (next.get(key) === outfits[characterClass][key]) next.delete(key);
+        }
+      }
       if (target.name === 'class') for (const key of [...next.keys()]) if (/^(classSkill|classEquipment|expertise|mastery|druidCantrip|druidSpell)/.test(key)) next.delete(key);
       if (target.name === 'background') for (const key of [...next.keys()]) if (/^(bonus1|bonus2|backgroundEquipment|backgroundMagic|gamingSet)/.test(key)) next.delete(key);
       if (target.name === 'species') for (const key of [...next.keys()]) if (/^(lineage|size|speciesMagicAbility|elfSkill|highElfCantrip|human)/.test(key)) next.delete(key);
@@ -298,7 +332,12 @@ function showCharacter(character: Character, warning?: string): void {
   add('p', 'YOUR LEVEL 1 CHARACTER').className = 'eyebrow';
   add('h2', character.name);
   add('p', `${character.species} ${character.class} · ${character.background} · ${character.choices.alignment}`);
-  if (character.choices.skinColor) add('p', `Appearance: ${character.choices.gender ? character.choices.gender + ', ' : ''}skin ${character.choices.skinColor}, ${character.choices.hairStyle.toLowerCase()} hair (${character.choices.hairColor}), ${character.choices.beardStyle.toLowerCase()} beard, outfit ${character.choices.outfitColor || '#557864'}.`);
+  const { headwear, eyewear, primaryColor, secondaryColor } = character.choices;
+  if (primaryColor && secondaryColor) {
+    const accessories = [headwear, eyewear].filter(item => item && item !== 'None');
+    add('p', [outfits[character.class].description, primaryColor, secondaryColor, ...accessories].join(' · '));
+  }
+  if (character.choices.skinColor) add('p', `Appearance: ${character.choices.gender ? character.choices.gender + ', ' : ''}skin ${character.choices.skinColor}, ${character.choices.hairStyle.toLowerCase()} hair (${character.choices.hairColor}), ${character.choices.beardStyle.toLowerCase()} beard${character.choices.beardStyle === 'None' ? '' : ' (' + (character.choices.beardColor || character.choices.hairColor) + ')'}.`);
   if (warning) add('p', warning);
   add('p', `Hit points ${character.hitPoints}  ·  Speed ${character.speed} ft.  ·  ${character.size}  ·  Proficiency bonus +2`);
   add('h3', 'Ability scores');

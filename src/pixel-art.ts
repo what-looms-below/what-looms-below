@@ -1,4 +1,4 @@
-import type { PixelRect } from './sprite.ts';
+export interface PixelRect { x: number; y: number; width: number; height: number; color: string }
 
 /** Draw closed contours on an integer grid without browser antialiasing. */
 export function pixelArt() {

@@ -1,5 +1,5 @@
-import { pixelArt, shadeColor } from './pixel-art.ts';
-import type { SpriteAppearance, PixelRect } from './sprite.ts';
+import { pixelArt, shadeColor, type PixelRect } from './pixel-art.ts';
+import { outfitColors, type SpriteAppearance } from './sprite.ts';
 
 const ink = '#231b29';
 const ivory = '#fff2d6';
@@ -7,7 +7,8 @@ const gold = '#edba62';
 
 /** Original 64×64 bust, lit from the upper left. Coordinates are x,y pairs. */
 export function facePixels(appearance: SpriteAppearance): PixelRect[] {
-  const { species, gender, hairStyle, beardStyle, characterClass, skinColor: skin, hairColor: hair, outfitColor: cloth } = appearance;
+  const { species, gender, hairStyle, beardStyle, characterClass, skinColor: skin, hairColor: hair } = appearance;
+  const { primary: cloth, secondary } = outfitColors(appearance);
   const { pixels, dot, line, fill } = pixelArt();
   function shape(color: string, ...points: number[]) {
     fill(color, ...points);
@@ -25,6 +26,13 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
   const feminine = gender === 'Female';
   const masculine = gender === 'Male';
 
+  if (hairStyle === 'Pigtails') {
+    for (const x of [8,55]) {
+      shape(darkHair, x-6,18, x-3,12, x+5,13, x+7,22, x+6,39, x,34, x-6,41);
+      fill(hair, x-4,19, x,14, x+4,16, x+5,32, x,26, x-4,33);
+      line(sheen, x-3,22, x,16, x+3,18);
+    }
+  }
   if (hairStyle === 'Long') {
     shape(darkHair, 12,20, 51,20, 54,43, 59,53, 54,50, 56,60, 10,60, 12,49, 6,54, 10,42);
     fill(hair, 13,27, 16,45, 10,52, 13,43, 9,47);
@@ -38,19 +46,19 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
   fill(fold, 15,63, 22,53, 30,60, 46,50, 53,63);
   line(trim, 7,57, 20,52, 26,60);
   if (characterClass === 'Fighter') {
-    shape('#607785', 32,63, 36,56, 46,49, 54,50, 61,55, 63,63);
-    fill('#afc5c6', 35,62, 38,56, 46,50, 53,51, 57,54, 48,54, 41,57);
+    shape(shadeColor(secondary, -.4), 32,63, 36,56, 46,49, 54,50, 61,55, 63,63);
+    fill(secondary, 35,62, 38,56, 46,50, 53,51, 57,54, 48,54, 41,57);
     line(ivory, 38,56, 46,50, 52,51);
     line(ink, 42,63, 48,57, 58,57);
     line(gold, 44,63, 49,58, 57,58);
     dot(gold, 38,60, 2,2);
   } else if (characterClass === 'Rogue') {
-    shape('#6d2839', 17,48, 31,53, 50,44, 53,52, 45,57, 22,63, 16,55);
-    fill('#b54a50', 18,50, 31,55, 49,46, 45,51, 26,59);
-    line('#ee9169', 21,53, 29,56, 39,52);
+    shape(shadeColor(secondary, -.38), 17,48, 31,53, 50,44, 53,52, 45,57, 22,63, 16,55);
+    fill(secondary, 18,50, 31,55, 49,46, 45,51, 26,59);
+    line(shadeColor(secondary, .32), 21,53, 29,56, 39,52);
   } else {
-    shape('#52704c', 32,62, 38,53, 53,46, 48,56, 41,61);
-    fill('#a9c77c', 34,60, 39,54, 50,48);
+    shape(secondary, 32,62, 38,53, 53,46, 48,56, 41,61);
+    fill(shadeColor(secondary, .45), 34,60, 39,54, 50,48);
     shape(gold, 25,59, 30,55, 35,59, 30,63);
     dot('#27594e', 29,58, 3,3);
   }
@@ -107,17 +115,37 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
     dot(light, 26,46, 4);
   }
 
-  if (beardStyle !== 'None') {
+  const beard = appearance.beardColor;
+  const beardShade = shadeColor(beard, -0.42);
+  const beardLight = shadeColor(beard, 0.28);
+  if (beardStyle === 'Stubble') {
+    for (let x = 20; x <= 35; x += 2) {
+      dot(beard, x, 48 - Math.floor(Math.abs(27-x)/3));
+      dot(beardShade, x+1, 50 - Math.floor(Math.abs(27-x)/3));
+    }
+  } else if (beardStyle === 'Trimmed' || beardStyle === 'Medium') {
+    const tip = beardStyle === 'Medium' ? 56 : 51;
+    shape(beard, 20,46, 26,48, 34,46, 32,tip-1, 27,tip, 22,tip-1);
+    line(beardLight, 23,48, 25,tip-2);
+    line(beardShade, 31,48, 29,tip-1);
+  } else if (beardStyle === 'Chevron' || beardStyle === 'Horseshoe') {
+    const end = beardStyle === 'Chevron' ? 45 : 50;
+    shape(beard, 19,end, 20,43, 25,41, 30,41, 35,43, 36,end, 33,end, 31,44, 24,44, 22,end);
+    line(beardLight, 21,44, 26,42, 30,42);
+  } else if (beardStyle === 'French') {
+    shape(beard, 14,40, 18,43, 26,41, 29,41, 37,43, 41,40, 38,45, 32,45, 27,43, 22,45, 17,45);
+    line(beardLight, 19,43, 24,42);
+  } else if (beardStyle !== 'None') {
     const tip = beardStyle === 'Long' ? 62 : beardStyle === 'Braided' ? 55 : 53;
-    shape(darkHair, 15,37, 22,46, 31,47, 44,36, 44,45, 37,51, 29,tip, 24,tip, 18-jaw,46, 17-jaw,44, 14,38);
-    fill(hair, 17,42, 23,48, 32,49, 41,42, 36,50, 27,tip-1, 21,49);
-    line(sheen, 21,47, 25,50, 29,51);
-    line(darkHair, 34,48, 30,tip-2);
-    if (!dragon) fill(hair, 19,45, 24,41, 30,41, 36,45, 28,43, 24,43);
+    shape(beardShade, 15,37, 22,46, 31,47, 44,36, 44,45, 37,51, 29,tip, 24,tip, 18-jaw,46, 17-jaw,44, 14,38);
+    fill(beard, 17,42, 23,48, 32,49, 41,42, 36,50, 27,tip-1, 21,49);
+    line(beardLight, 21,47, 25,50, 29,51);
+    line(beardShade, 34,48, 30,tip-2);
+    if (!dragon) fill(beard, 19,45, 24,41, 30,41, 36,45, 28,43, 24,43);
     if (beardStyle === 'Braided') {
       for (const y of [52,55,58]) {
-        shape(hair, 22,y, 27,y-1, 31,y+1, 27,y+4, 24,y+3);
-        line(sheen, 24,y, 27,y+2);
+        shape(beard, 22,y, 27,y-1, 31,y+1, 27,y+4, 24,y+3);
+        line(beardLight, 24,y, 27,y+2);
       }
       dot(gold, 24,59, 6,2);
     }
@@ -126,7 +154,38 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
     for (const x of [19,32]) shape(ivory, x,46, x,40, x+4,45, x+3,47);
   }
 
-  if (hairStyle === 'Short' || hairStyle === 'Long') {
+  if (hairStyle === 'Buzz cut') {
+    shape(hair, 14,27, 15,17, 22,10, 30,6, 40,7, 48,13, 52,21, 50,29, 45,33, 40,20, 33,17, 21,18);
+    fill(darkHair, 36,9, 47,14, 51,21, 48,29, 44,26, 42,17);
+    for (let x = 20; x < 36; x += 3) dot(sheen, x, 14 - x % 4, 2);
+  } else if (hairStyle === 'Afro' || hairStyle === 'Curls') {
+    const afro = hairStyle === 'Afro';
+    shape(darkHair, 9,30, 7,14, 19,5, 37,4, 52,10, 55,30, 45,34, 39,20, 27,18, 15,24);
+    function curl(x: number, y: number, r: number) {
+      shape(hair, x-r,y-2, x-2,y-r, x+3,y-r, x+r,y-2, x+r,y+2, x+2,y+r, x-3,y+r, x-r,y+2);
+      line(sheen, x-r+2,y-1, x-1,y-r+2, x+2,y-r+2);
+      line(darkHair, x+1,y+r-2, x+r-2,y+1);
+    }
+    if (afro) {
+      for (const [x,y] of [[9,28],[8,19],[15,11],[22,7],[32,7],[42,8],[51,12],[55,20],[54,29]]) curl(x,y,7);
+    }
+    for (const [x,y] of [[14,17],[23,11],[34,9],[45,14],[49,23],[40,19],[29,16],[20,19],[12,24]]) curl(x,y,afro ? 7 : 5);
+  } else if (hairStyle === 'Bob' || hairStyle === 'Locs') {
+    shape(hair, 9,39, 10,18, 15,10, 25,5, 39,5, 48,10, 54,21, 55,43, 41,45, 40,21, 33,23, 30,18, 28,23, 16,22, 14,40);
+    fill(darkHair, 39,9, 48,15, 52,25, 54,42, 43,43, 44,22);
+    line(sheen, 15,15, 22,11, 33,10, 37,12);
+    if (hairStyle === 'Locs') {
+      for (const [x,y] of [[12,38],[17,28],[22,24],[28,21],[34,23],[40,27],[45,45],[51,49]]) {
+        const start = 25 + Math.round((x-25)/2);
+        shape(hair, start,6, x-3,18, x-2,y, x+1,y, x+2,18, start+4,7);
+        line(sheen, start+1,9, x-1,17);
+      }
+      dot(gold, 49,40, 4,2);
+    } else {
+      line(sheen, 45,18, 48,26, 48,37);
+      line(darkHair, 17,15, 16,21);
+    }
+  } else if (['Short', 'Long', 'Bun', 'Pigtails'].includes(hairStyle)) {
     const long = hairStyle === 'Long';
     shape(darkHair, 10,30, 11,20, 7,23, 12,13, 19,8, 15,8, 26,4, 36,5, 33,2,
       45,6, 51,12, 55,22, 52,20, 54,34, 50,31, 48,41, 43,34, 40,24,
@@ -138,6 +197,11 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
     fill(sheen, 38,10, 44,12, 47,16, 43,14, 44,16);
     line(darkHair, 37,11, 42,19, 46,22);
     line(hair, 12,24, 13,long ? 36 : 28);
+    if (hairStyle === 'Bun') {
+      shape(hair, 32,8, 36,1, 45,0, 52,4, 53,10, 47,15, 39,14);
+      line(sheen, 36,7, 41,3, 46,3);
+      line(gold, 33,8, 40,10, 47,15);
+    }
     if (long) {
       shape(hair, 39,20, 46,26, 48,45, 45,56, 44,45, 41,51, 43,36);
       line(sheen, 42,25, 45,33, 45,44);
@@ -159,6 +223,39 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
   } else if (!dragon) {
     shape(skin, 45,32, 49,29, 52,30, 53,34, 50,39, 46,40);
     line(deep, 47,35, 50,32, 50,35, 48,37);
+  }
+  if (appearance.headwear === 'Headband') {
+    shape(secondary, 12,20, 32,17, 51,20, 50,26, 34,22, 12,24);
+    line(shadeColor(secondary,.35), 14,21, 32,18, 46,20);
+  } else if (appearance.headwear === 'Crown' || appearance.headwear === 'Tiara') {
+    if (appearance.headwear === 'Crown') {
+      shape('#bc7d32', 11,17, 8,3, 18,11, 26,0, 34,10, 44,2, 45,11, 53,7, 49,19, 28,15);
+      fill(gold, 13,15, 11,8, 18,13, 26,3, 32,12, 41,7, 38,15, 28,13);
+    }
+    shape(gold, 12,17, 23,18, 27,15, 32,18, 49,17, 32,21, 27,24, 22,20);
+    shape(secondary, 24,19, 27,17, 30,19, 27,22);
+    dot(ivory, 26,18, 2);
+  } else if (appearance.headwear === 'Hood') {
+    shape(fold, 6,49, 5,22, 10,10, 24,2, 41,2, 53,10, 58,23, 58,45, 50,54, 43,49, 48,28, 40,19, 29,14, 17,20, 12,34, 15,47);
+    fill(cloth, 7,42, 7,23, 13,10, 25,3, 40,3, 52,11, 56,24, 51,21, 54,40, 48,48, 50,27, 40,16, 29,12, 16,18);
+    line(trim, 10,22, 17,12, 26,6, 37,5);
+    line(secondary, 9,32, 16,17, 29,11, 44,18, 51,27);
+  } else if (appearance.headwear === 'Wizard hat') {
+    shape(cloth, 2,22, 12,16, 20,4, 39,0, 54,5, 42,6, 50,16, 62,22, 52,25, 30,20, 10,25);
+    fill(fold, 38,4, 48,16, 59,22, 51,23, 29,18);
+    shape('#75472e', 13,15, 17,11, 43,9, 48,14, 30,14);
+    shape(gold, 24,10, 30,9, 31,14, 24,15);
+    dot(fold, 26,11, 3,2);
+    line(trim, 5,22, 18,17, 30,16);
+  }
+  if (appearance.eyewear === 'Round glasses') {
+    line(ink, 26,31, 29,31);
+    line(ink, 41,31, 47,29);
+    for (const x of [20,35]) {
+      line(ink, x-6,29, x-3,26, x+3,26, x+6,29, x+6,34, x+3,37, x-3,37, x-6,34, x-6,29);
+      line(gold, x-5,34, x-3,36, x+3,36, x+5,34);
+      line(ivory, x-4,30, x-2,28);
+    }
   }
   if (dragon || species === 'Tiefling') {
     for (const x of [16,49]) {

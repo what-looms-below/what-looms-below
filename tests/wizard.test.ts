@@ -19,8 +19,12 @@ test('wizard displays one topic at a time in the requested order', () => {
   assert.match(html, /name="skinColor"/);
   assert.match(html, /name="hairStyle"/);
   assert.match(html, /name="beardStyle"/);
-  assert.match(html, /name="outfitColor"/);
-  assert.match(html, /id="overworld-sprite" width="16" height="24"/);
+  assert.match(html, /name="primaryColor" value="#526984"/);
+  assert.match(html, /name="secondaryColor" value="#afc5c6"/);
+  assert.match(html, /name="headwear"/);
+  assert.match(html, /name="eyewear"/);
+  assert.match(html, /name="beardColor"/);
+  assert.match(html, /id="overworld-sprite" width="64" height="64"/);
   assert.deepEqual([...html.matchAll(/<canvas id="([^"]+)"/g)].map(match => match[1]), ['overworld-sprite', 'face-sprite']);
 });
 
