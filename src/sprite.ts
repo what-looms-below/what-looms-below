@@ -5,6 +5,8 @@ export interface SpriteAppearance {
   characterClass: CharacterClass;
   gender: string;
   skinColor: string;
+  eyeColor: string;
+  hornShape?: string;
   hairColor: string;
   beardColor: string;
   hairStyle: string;
@@ -13,6 +15,14 @@ export interface SpriteAppearance {
   eyewear: string;
   primaryColor?: string;
   secondaryColor?: string;
+}
+
+export const hornShapes = ['Swept back', 'Upright', 'Curled'] as const;
+
+export function defaultHorns(species: Species) {
+  if (species === 'Dragonborn') return 'Swept back';
+  if (species === 'Tiefling') return 'Curled';
+  return undefined;
 }
 
 export const hairStyles: Record<string, string> = {
@@ -52,7 +62,7 @@ export interface SpriteLayer {
   offsetY: number;
 }
 
-/** Front-facing LPC idle layers, ordered from the back of the cloak to the beard. */
+/** LPC walking layers, ordered from the back of the cloak to the beard. */
 export function overworldLayers(appearance: SpriteAppearance): SpriteLayer[] {
   const { characterClass, species, gender, skinColor, hairStyle, hairColor, beardStyle, beardColor } = appearance;
   // Use the unisex LPC base and its matching clothing for Neutral.
@@ -67,6 +77,7 @@ export function overworldLayers(appearance: SpriteAppearance): SpriteLayer[] {
   const { primary, secondary } = outfitColors(appearance);
   const druid = characterClass === 'Druid';
   const headY = body === 'male' ? 0 : 2;
+  if (species === 'Dragonborn') add('body/tail/lizard/adult/bg', skinColor);
   if (druid) add('cape/solid/bg', secondary);
   if (hairStyle === 'Long') add('hair/xlong/adult/bg', hairColor, headY);
   add('body/bodies/' + body, skinColor);
@@ -84,9 +95,11 @@ export function overworldLayers(appearance: SpriteAppearance): SpriteLayer[] {
     add('torso/waist/obi/' + fit);
   }
 
+  if (species === 'Dragonborn') add('body/tail/lizard/adult/fg', skinColor);
   const headType = species === 'Dragonborn' ? 'lizard' : species === 'Orc' ? 'orc' : 'human';
   const headShape = species === 'Dwarf' ? 'male_plump' : head;
   add('head/heads/' + headType + '/' + headShape, skinColor, headY);
+  if (species === 'Dragonborn') add('head/fins/fin/adult', skinColor, headY);
   if (species === 'Elf') add('head/ears/long/adult', skinColor, headY);
   if (species === 'Gnome') add('head/ears/elven/adult', skinColor, headY);
   if (species === 'Halfling') add('head/ears/big/adult', skinColor, headY);
@@ -102,8 +115,6 @@ export function overworldLayers(appearance: SpriteAppearance): SpriteLayer[] {
       add('hat/magic/wizard/buckle/adult', undefined, headY);
     }
   }
-  if (species === 'Tiefling') add('head/horns/curled/adult', '#e3b97f', headY);
-  if (species === 'Dragonborn') add('head/horns/backwards/adult/fg', '#e3b97f', headY);
 
   const beard = beardStyles[beardStyle];
   if (beard) add('beards/' + beard + (beard === 'beard/winter' ? '/' + head : ''), beardColor, headY);

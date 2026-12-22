@@ -24,7 +24,7 @@ test('wizard displays one topic at a time in the requested order', () => {
   assert.match(html, /name="headwear"/);
   assert.match(html, /name="eyewear"/);
   assert.match(html, /name="beardColor"/);
-  assert.match(html, /id="overworld-sprite" width="64" height="64"/);
+  assert.match(html, /id="overworld-sprite" width="64" height="72"/);
   assert.deepEqual([...html.matchAll(/<canvas id="([^"]+)"/g)].map(match => match[1]), ['overworld-sprite', 'face-sprite']);
 });
 
@@ -110,4 +110,17 @@ test('rolled scores show the actual kept dice and one dropped die', () => {
   assert.match(html, /name="score0" required readonly value="13"/);
   assert.match(html, /name="dice0" value="6,2,2,5"/);
   assert.match(html, /data-swap="0"/);
+});
+
+test('the preview offers four directions and eye color, with horns only on horned species', () => {
+  const html = wizardMarkup(view);
+  assert.match(html, /name="eyeColor"/);
+  assert.doesNotMatch(html, /name="hornShape"/);
+  assert.match(html, /id="walk-toggle"/);
+  for (const direction of ['up', 'down', 'left', 'right']) {
+    assert.ok(html.includes('data-direction="' + direction + '"'));
+  }
+  for (const ancestry of ['Dragonborn', 'Tiefling'] as const) {
+    assert.match(wizardMarkup({ ...view, ancestry }), /name="hornShape"/);
+  }
 });

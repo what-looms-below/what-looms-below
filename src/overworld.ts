@@ -1,8 +1,9 @@
-import { overworldLayers, type SpriteAppearance } from './sprite.ts';
-import { shadeColor } from './pixel-art.ts';
+import { bodyBands, accessoryOffset, directions, frameSize, stride, nextStep, headDip, headDetails, foregroundDetails, type Direction } from './walk.ts';
+import { overworldLayers, type SpriteLayer, type SpriteAppearance } from './sprite.ts';
+import { shadeColor, type PixelRect } from './pixel-art.ts';
 
 // Source colors from the pinned LPC skin, orc/lizard, hair and cloth palettes.
-// Preserve unmapped outlines, eyes, teeth and hardware.
+// Preserve unmapped outlines, teeth and hardware.
 const tones = new Map<number, number>([
   [0xfaece7, .36], [0xf9d5ba, 0], [0xe4a47c, -.18], [0xcc8665, -.32], [0x99423c, -.52],
   [0xa7ddb9, .4], [0x53bf71, .22], [0x39aa4e, 0], [0x228236, -.2], [0x19541d, -.4], [0x09320b, -.62],
@@ -11,26 +12,39 @@ const tones = new Map<number, number>([
   [0xffffff, .42], [0xe5e6c7, .16], [0xc4b59f, 0], [0x958080, -.25], [0x4d4a5d, -.55],
 ]);
 
-const frameSize = 64;
-async function loadFrame(path: string) {
+const sheetWidth = frameSize * (stride + 1);
+const stepMilliseconds = 115;
+
+async function loadSheet(path: string) {
   const image = new Image();
-  image.src = './lpc-generator/spritesheets/' + path + '/idle.png';
+  image.src = './lpc-generator/spritesheets/' + path + '/walk.png';
   await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = frameSize;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas unavailable');
-  // LPC idle rows face north, west, south and east.
-  context.drawImage(image, 0, -2 * frameSize);
-  return context.getImageData(0, 0, frameSize, frameSize);
+  if (image.width !== sheetWidth || image.height !== directions.length * frameSize) {
+    throw new Error('Unexpected LPC walking sheet: ' + path);
+  }
+  return image;
 }
 
-function tintFrame(frame: ImageData, tint: string, path: string) {
-  const pixels = frame.data.slice();
+function tintSheet(image: HTMLImageElement, tint: string, path: string, eyes?: string) {
+  const sheet = document.createElement('canvas');
+  sheet.width = image.width;
+  sheet.height = image.height;
+  const context = sheet.getContext('2d');
+  if (!context) throw new Error('Canvas unavailable');
+  context.drawImage(image, 0, 0);
+  const data = context.getImageData(0, 0, image.width, image.height);
+  const pixels = data.data;
   const palette = new Map<number, number>();
   for (const [source, amount] of tones) {
     if (source === 0xffffff && path.startsWith('head/')) continue;
     palette.set(source, parseInt(shadeColor(tint, amount).slice(1), 16));
+  }
+  if (eyes) {
+    // These are the iris swatches in the human, orc and lizard head sheets.
+    for (const source of [0x57cee4, 0x5686ae, 0x172734, 0x6a4913, 0xab751e, 0xffe036]) {
+      palette.set(source, parseInt(eyes.slice(1), 16));
+    }
+    palette.set(0x2a3c49, parseInt(shadeColor(eyes, -.35).slice(1), 16));
   }
   for (let i = 0; i < pixels.length; i += 4) {
     if (!pixels[i + 3]) continue;
@@ -41,78 +55,149 @@ function tintFrame(frame: ImageData, tint: string, path: string) {
     pixels[i + 1] = (color >> 8) & 255;
     pixels[i + 2] = color & 255;
   }
-  return new ImageData(pixels, frameSize);
+  context.putImageData(data, 0, 0);
+  return sheet;
+}
+
+function drawDetails(context: CanvasRenderingContext2D, pixels: PixelRect[], direction: Direction, offset: number) {
+  for (let frame = 0; frame <= stride; frame++) {
+    const y = offset + headDip(direction, frame);
+    for (const pixel of pixels) {
+      context.fillStyle = pixel.color;
+      context.fillRect(frame * frameSize + pixel.x, y + pixel.y, pixel.width, pixel.height);
+    }
+  }
+}
+
+// Bring the lizard snout and eyes in front of the fringe. The original
+// head sheet already contains the correct pose for each step.
+function revealMuzzle(row: CanvasRenderingContext2D, head: CanvasImageSource, direction: Direction, headY: number) {
+  if (direction === 'up') return;
+  const sourceY = directions.indexOf(direction) * frameSize;
+  const left = direction === 'left';
+  const x = direction === 'down' ? 23 : left ? 18 : 30;
+  const width = direction === 'down' ? 18 : 16;
+  for (let frame = 0; frame <= stride; frame++) {
+    const start = frame * frameSize + x;
+    const top = (direction === 'down' ? 25 : 22) + headDip(direction, frame);
+    row.drawImage(head, start, sourceY + top, width, 10, start, headY + top, width, 10);
+  }
 }
 
 export class OverworldRenderer {
-  private readonly frames = new Map<string, Promise<ImageData>>();
+  private readonly sheets = new Map<string, Promise<HTMLImageElement>>();
+  // Only keep the last dye selection per layer while the color picker is moving.
+  private readonly tinted = new Map<string, { key: string; sheet: HTMLCanvasElement }>();
   private revision = 0;
+  private timer?: number;
+  private direction: Direction = 'down';
+  private paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private frame = this.paused ? 0 : 1;
 
-  private frame(path: string) {
-    let frame = this.frames.get(path);
-    if (!frame) {
-      frame = loadFrame(path).catch(error => {
-        this.frames.delete(path);
+  private async layer({ path, tint }: SpriteLayer, appearance: SpriteAppearance) {
+    let source = this.sheets.get(path);
+    if (!source) {
+      source = loadSheet(path).catch(error => {
+        this.sheets.delete(path);
         throw error;
       });
-      this.frames.set(path, frame);
+      this.sheets.set(path, source);
     }
-    return frame;
+    const image = await source;
+    if (!tint) return image;
+    const eyes = path.startsWith('head/heads/') ? appearance.eyeColor : undefined;
+    const key = tint + (eyes || '');
+    const cached = this.tinted.get(path);
+    if (cached?.key === key) return cached.sheet;
+    const sheet = tintSheet(image, tint, path, eyes);
+    this.tinted.set(path, { key, sheet });
+    return sheet;
+  }
+
+  bind(form: HTMLFormElement, refresh: () => void) {
+    this.stop();
+    const arrows = form.querySelectorAll<HTMLButtonElement>('[data-direction]');
+    const toggle = form.querySelector<HTMLButtonElement>('#walk-toggle')!;
+    const sync = () => {
+      for (const button of arrows) button.setAttribute('aria-pressed', String(button.dataset.direction === this.direction));
+      toggle.textContent = this.paused ? 'Walk' : 'Pause';
+    };
+    for (const button of arrows) {
+      button.addEventListener('click', () => {
+        this.direction = button.dataset.direction as Direction;
+        sync();
+        refresh();
+      });
+    }
+    toggle.addEventListener('click', () => {
+      this.paused = !this.paused;
+      sync();
+      refresh();
+    });
+    sync();
+  }
+
+  private stop() {
+    this.revision++;
+    window.clearInterval(this.timer);
   }
 
   async draw(canvas: HTMLCanvasElement, appearance: SpriteAppearance) {
-    const revision = ++this.revision;
+    this.stop();
+    const revision = this.revision;
     const context = canvas.getContext('2d');
     if (!context) return;
     const layers = overworldLayers(appearance);
-    const frames = await Promise.all(layers.map(layer => this.frame(layer.path))).catch(error => {
+    const images = await Promise.all(layers.map(layer => this.layer(layer, appearance))).catch(error => {
       if (revision !== this.revision) return;
       context.clearRect(0, 0, canvas.width, canvas.height);
       throw error;
     });
-    // A previous selection may finish loading after the user has changed it.
-    if (!frames || revision !== this.revision || !canvas.isConnected) return;
+    if (!images || revision !== this.revision || !canvas.isConnected) return;
 
-    const tile = document.createElement('canvas');
-    tile.width = tile.height = frameSize;
-    const source = tile.getContext('2d');
-    if (!source) return;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    layers.forEach(({ path, tint, offsetY }, index) => {
-      const frame = frames[index];
-      source.putImageData(tint ? tintFrame(frame, tint, path) : frame, 0, 0);
-      context.drawImage(tile, 0, offsetY);
-      if (path.startsWith('torso/waist/obi/')) {
-        // Fasten the cloak below the chin, behind the hair and beard.
-        const claspY = appearance.gender === 'Male' ? 36 : 38;
-        context.fillStyle = '#edba62';
-        context.fillRect(30, claspY, 4, 3);
-        context.fillStyle = '#27594e';
-        context.fillRect(31, claspY + 1, 2, 1);
+    // Composite one row once. Each animation tick then copies a single tile.
+    const strip = document.createElement('canvas');
+    strip.width = sheetWidth;
+    strip.height = frameSize;
+    const row = strip.getContext('2d');
+    if (!row) return;
+    const direction = this.direction;
+    const sourceY = directions.indexOf(direction) * frameSize;
+    const headY = appearance.gender === 'Male' ? 0 : 2;
+    const dragon = appearance.species === 'Dragonborn';
+    const headIndex = layers.findIndex(layer => layer.path.startsWith('head/heads/'));
+    layers.forEach(({ path, offsetY }, index) => {
+      const offset = offsetY + (dragon ? accessoryOffset(path, direction) : 0);
+      row.drawImage(images[index], 0, sourceY, sheetWidth, frameSize, 0, offset, sheetWidth, frameSize);
+      if (dragon && index > headIndex && path.startsWith('hair/')) {
+        revealMuzzle(row, images[headIndex], direction, headY);
+        drawDetails(row, headDetails(appearance, direction), direction, headY);
       }
-      if (path.startsWith('head/heads/human/')) {
-        context.fillStyle = shadeColor(appearance.skinColor, -.52);
-        context.fillRect(30, 33 + offsetY, 4, 1);
+      if (path.startsWith('torso/waist/obi/') && direction === 'down') {
+        drawDetails(row, [
+          { x: 30, y: 36, width: 4, height: 3, color: '#edba62' },
+          { x: 31, y: 37, width: 2, height: 1, color: '#27594e' },
+        ], direction, headY);
       }
+      if (path.startsWith('head/heads/')) drawDetails(row, headDetails(appearance, direction), direction, headY);
     });
+    drawDetails(row, foregroundDetails(appearance, direction), direction, headY);
 
-    // Details that aren't present in the stock sheets.
-    const y = appearance.gender === 'Male' ? 0 : 2;
-    if (appearance.species === 'Goliath') {
-      context.fillStyle = '#446579';
-      context.fillRect(38, 24 + y, 2, 8);
-      context.fillRect(36, 24 + y, 3, 2);
-    }
-    if (appearance.beardStyle === 'Braided') {
-      for (let row = 0; row < 4; row++) {
-        const x = 29 + row % 2;
-        context.fillStyle = shadeColor(appearance.beardColor, -.45);
-        context.fillRect(x, 38 + y + row * 2, 5, 3);
-        context.fillStyle = appearance.beardColor;
-        context.fillRect(x + 1, 38 + y + row * 2, 3, 2);
+    const bands = bodyBands(appearance.species);
+    context.imageSmoothingEnabled = false;
+    const paint = () => {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      for (const band of bands) {
+        context.drawImage(strip, this.frame * frameSize, band.sourceY, frameSize, band.rows,
+          band.x, band.y, band.width, band.height);
       }
-      context.fillStyle = '#edba62';
-      context.fillRect(30, 45 + y, 4, 2);
+    };
+    paint();
+    if (!this.paused) {
+      this.timer = window.setInterval(() => {
+        this.frame = nextStep(this.frame);
+        paint();
+      }, stepMilliseconds);
     }
     return true;
   }

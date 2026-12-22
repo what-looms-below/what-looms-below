@@ -4,43 +4,43 @@ Universal LPC Spritesheet Character Generator
 https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator/tree/5062450da9533a28e24c80fb5da959af3c225b82
 
 The filenames below are relative to spritesheets/ in that revision.
-We use front-facing idle frames, recolored and layered with additional
-clasp, braid and facial details. The resulting overworld artwork is shared under
+We use four-direction walking frames, recolored and layered with additional
+clasp, braid, horns, scales and facial details. The resulting overworld artwork is shared under
 CC BY-SA 3.0. Original artists, notes, licenses and sources follow.
 
 CC BY-SA 3.0   https://creativecommons.org/licenses/by-sa/3.0/
 OGA BY 3.0     https://static.opengameart.org/OGA-BY-3.0.txt
 CC0            https://creativecommons.org/publicdomain/zero/1.0/
 
-beards/beard/5oclock_shadow/idle.png
-beards/mustache/french/idle.png
+beards/beard/5oclock_shadow/walk.png
+beards/mustache/french/walk.png
 JaidynReiman,Thane Brimhall (pennomi),laetissima
 CC BY-SA 3.0
 Original by Pennomi, repositioning by JaidynReiman.
 https://opengameart.org/content/lpc-base-character-expressions
 
-beards/beard/basic/idle.png
+beards/beard/basic/walk.png
 JaidynReiman,Carlo Enrico Victoria (Nemisys)
 CC BY-SA 3.0
 Original by Nemisys, repositioning by JaidynReiman.
 https://opengameart.org/content/lpc-white-beard
 
-beards/beard/medium/idle.png
-beards/beard/trimmed/idle.png
-beards/mustache/chevron/idle.png
-beards/mustache/horseshoe/idle.png
+beards/beard/medium/walk.png
+beards/beard/trimmed/walk.png
+beards/mustache/chevron/walk.png
+beards/mustache/horseshoe/walk.png
 ElizaWy
 OGA BY 3.0
 https://github.com/ElizaWy/LPC/tree/main/Characters/Hair
 https://opengameart.org/content/lpc-expanded-sit-run-jump-more
 
-beards/beard/winter/female/idle.png
-beards/beard/winter/male/idle.png
+beards/beard/winter/female/walk.png
+beards/beard/winter/male/walk.png
 bluecarrot16
 CC0
 https://opengameart.org/content/lpc-santa
 
-body/bodies/female/idle.png
+body/bodies/female/walk.png
 Benjamin K. Smith (BenCreating),bluecarrot16,TheraHedwig,Evert,MuffinElZangano,Durrani,Pierre Vigier (pvigier),ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 see details at https://opengameart.org/content/lpc-character-bases
@@ -55,7 +55,7 @@ https://gitlab.com/vagabondgame/lpc-characters
 https://opengameart.org/content/lpc-male-jumping-animation-by-durrani
 https://opengameart.org/content/lpc-runcycle-and-diagonal-walkcycle
 
-body/bodies/male/idle.png
+body/bodies/male/walk.png
 bluecarrot16,JaidynReiman,Benjamin K. Smith (BenCreating),Evert,Eliza Wyatt (ElizaWy),TheraHedwig,MuffinElZangano,Durrani,Johannes Sjölund (wulax),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 see details at https://opengameart.org/content/lpc-character-bases; 'Thick' Male Revised Run/Climb by JaidynReiman (based on ElizaWy's LPC Revised)
@@ -69,7 +69,7 @@ https://opengameart.org/content/lpc-runcycle-for-male-muscular-and-pregnant-char
 https://opengameart.org/content/lpc-jump-expanded
 https://opengameart.org/content/lpc-character-bases
 
-body/bodies/teen/idle.png
+body/bodies/teen/walk.png
 bluecarrot16,Evert,TheraHedwig,Benjamin K. Smith (BenCreating),MuffinElZangano,Durrani,Pierre Vigier (pvigier),Eliza Wyatt (ElizaWy),Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
@@ -83,46 +83,53 @@ https://gitlab.com/vagabondgame/lpc-characters
 https://opengameart.org/content/lpc-male-jumping-animation-by-durrani
 https://opengameart.org/content/lpc-jump-expanded
 
-cape/solid/bg/idle.png
+body/tail/lizard/adult/bg/walk.png
+body/tail/lizard/adult/fg/walk.png
+Nila122,bluecarrot16,JaidynReiman
+CC BY-SA 3.0
+edited for v3 bases and recolored by bluecarrot16, additional animations added by JaidynReiman
+https://opengameart.org/content/drakes-and-lizardfolk
+
+cape/solid/bg/walk.png
 Nila122,JaidynReiman
 CC BY-SA 3.0
 https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more
 https://opengameart.org/content/lpc-roman-armor
 
-cape/solid/fg/idle.png
+cape/solid/fg/walk.png
 bluecarrot16,JaidynReiman
 CC BY-SA 3.0
 https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more
 https://opengameart.org/content/lpc-roman-armor
 http://opengameart.org/content/lpc-clothing-updates
 
-facial/glasses/round/adult/idle.png
+facial/glasses/round/adult/walk.png
 bluecarrot16,Thane Brimhall (pennomi),laetissima
 CC BY-SA 3.0
 https://opengameart.org/content/clothing-facial-features-and-ui-elements
 https://opengameart.org/content/lpc-gentleman
 
-feet/boots/basic/male/idle.png
+feet/boots/basic/male/walk.png
 JaidynReiman,bluecarrot16,Nila122
 CC BY-SA 3.0
 original by Nila122, edited for male and v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman
 https://opengameart.org/content/lpc-clothes-and-hair
 https://opengameart.org/content/lpc-expanded-socks-shoes
 
-feet/boots/basic/thin/idle.png
+feet/boots/basic/thin/walk.png
 JaidynReiman,bluecarrot16,Nila122
 CC BY-SA 3.0
 original by Nila122, edited for v3 bases by bluecarrot16, Jump/Sit/Emote/Run/Revised Combat by JaidynReiman
 https://opengameart.org/content/lpc-clothes-and-hair
 https://opengameart.org/content/lpc-expanded-socks-shoes
 
-hair/afro/adult/idle.png
-hair/dreadlocks_long/adult/idle.png
+hair/afro/adult/walk.png
+hair/dreadlocks_long/adult/walk.png
 bluecarrot16
 CC0
 https://opengameart.org/content/lpc-hair
 
-hair/bangs_bun/adult/idle.png
+hair/bangs_bun/adult/walk.png
 ElizaWy,bluecarrot16
 CC0
 Original by bluecarrot16, animated by ElizaWy.
@@ -130,7 +137,7 @@ https://opengameart.org/content/lpc-hair
 https://github.com/ElizaWy/LPC/blob/main/Characters/Hair
 https://opengameart.org/content/lpc-expanded-sit-run-jump-more
 
-hair/bob/adult/idle.png
+hair/bob/adult/walk.png
 ElizaWy,bluecarrot16
 CC0
 Original by bluecarrot16. Edited and animated by ElizaWy.
@@ -138,74 +145,74 @@ https://opengameart.org/content/lpc-hair
 https://github.com/ElizaWy/LPC/blob/main/Characters/Hair
 https://opengameart.org/content/lpc-expanded-sit-run-jump-more
 
-hair/buzzcut/adult/idle.png
+hair/buzzcut/adult/walk.png
 ElizaWy
 OGA BY 3.0
 https://opengameart.org/content/lpc-hair
 
-hair/curly_short/adult/idle.png
+hair/curly_short/adult/walk.png
 ElizaWy
 OGA BY 3.0
 https://opengameart.org/content/lpc-hair
 https://opengameart.org/content/lpc-expanded-sit-run-jump-more
 
-hair/pigtails/adult/idle.png
+hair/pigtails/adult/walk.png
 Radomir Dopieralski,bluecarrot16
 CC BY-SA 3.0
 (betty)
 https://opengameart.org/content/one-more-lpc-alternate-character
 https://opengameart.org/content/lpc-hair
 
-hair/plain/adult/idle.png
+hair/plain/adult/walk.png
 JaidynReiman,Manuel Riecke (MrBeast),Joe White
 CC BY-SA 3.0
 https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
 https://opengameart.org/content/ponytail-and-plain-hairstyles
 https://opengameart.org/content/lpc-expanded-hair
 
-hair/shorthawk/adult/idle.png
+hair/shorthawk/adult/walk.png
 JaidynReiman,Manuel Riecke (MrBeast)
 CC BY-SA 3.0
 https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
 https://opengameart.org/content/lpc-expanded-hair
 
-hair/xlong/adult/bg/idle.png
-hair/xlong/adult/fg/idle.png
+hair/xlong/adult/bg/walk.png
+hair/xlong/adult/fg/walk.png
 JaidynReiman,Nila122
 CC BY-SA 3.0
 Original by Nila122; cleaned up, resplit into separate layers, and added jump/run/sit/revised combat by JaidynReiman
 https://opengameart.org/content/lpc-clothes-and-hair
 https://opengameart.org/content/lpc-expanded-xlong-hair
 
-hat/cloth/hood/adult/idle.png
+hat/cloth/hood/adult/walk.png
 Johannes Sjölund (wulax),JaidynReiman
 CC BY-SA 3.0
 Brown hood by Wulax, original black/white recolors by ??, mapped to idle/run/jump/revised combat by JaidynReiman, along with additional recolors.
 https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
-hat/formal/crown/adult/idle.png
+hat/formal/crown/adult/walk.png
 DarkwallLKE,Charles Sanchez (CharlesGabriel)
 CC BY-SA 3.0
 https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
 https://opengameart.org/content/lpc-crown
 https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
-hat/formal/tiara/adult/idle.png
+hat/formal/tiara/adult/walk.png
 Luke Mehl
 CC BY-SA 3.0
 https://opengameart.org/content/female-mage-clothing-set
 https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
-hat/headband/tied/adult/idle.png
+hat/headband/tied/adult/walk.png
 Nila122
 CC BY-SA 3.0
 https://opengameart.org/content/lpc-lizard-headgear
 https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
-hat/magic/wizard/base/adult/idle.png
-hat/magic/wizard/belt/adult/idle.png
-hat/magic/wizard/buckle/adult/idle.png
+hat/magic/wizard/base/adult/walk.png
+hat/magic/wizard/belt/adult/walk.png
+hat/magic/wizard/buckle/adult/walk.png
 Michael Whitlock (bigbeargames),Tuomo Untinen (reemax),JaidynReiman
 CC BY-SA 3.0
 Original Wizard Hat and Recolors by bigbeargames and reemax; split into separate layers with new recolors by JaidynReiman
@@ -213,57 +220,64 @@ https://opengameart.org/content/lpc-items-and-game-effects
 https://opengameart.org/content/lpc-pointed-hats
 https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
-head/ears/big/adult/idle.png
+head/ears/big/adult/walk.png
 JaidynReiman,bluecarrot16,Thane Brimhall (pennomi),laetissima,Matthew Krohn (makrohn)
 CC BY-SA 3.0
 adapted to v3 base by bluecarrot16; expanded to other animations and child by JaidynReiman
 https://opengameart.org/content/lpc-base-character-expressions
 http://opengameart.org/content/lpc-clothing-updates
 
-head/ears/elven/adult/idle.png
+head/ears/elven/adult/walk.png
 JaidynReiman,bluecarrot16,Thane Brimhall (pennomi),laetissima,Matthew Krohn (makrohn),JaidynReiman
 CC BY-SA 3.0
 adapted to v3 base by bluecarrot16; expanded to other animations and child by JaidynReiman
 https://opengameart.org/content/lpc-base-character-expressions
 http://opengameart.org/content/lpc-clothing-updates
 
-head/ears/long/adult/idle.png
+head/ears/long/adult/walk.png
 JaidynReiman,bluecarrot16,Nila122
 CC BY-SA 3.0
 adapted to v3 base by bluecarrot16; expanded to other animations and child by JaidynReiman
 https://opengameart.org/content/lpc-long-ears
 http://opengameart.org/content/lpc-clothing-updates
 
-head/heads/human/female/idle.png
+head/fins/fin/adult/walk.png
+bluecarrot16,Nila122
+CC BY-SA 3.0
+adapted to v3 base by bluecarrot16
+https://opengameart.org/content/lpc-lizard-headgear
+http://opengameart.org/content/lpc-clothing-updates
+
+head/heads/human/female/walk.png
 bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16
 https://opengameart.org/content/
 https://opengameart.org/content/lpc-character-bases
 
-head/heads/human/male/idle.png
+head/heads/human/male/walk.png
 bluecarrot16,Benjamin K. Smith (BenCreating),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 original head by Redshrike, tweaks by BenCreating, modular version by bluecarrot16
 https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
 https://opengameart.org/content/lpc-character-bases
 
-head/heads/human/male_plump/idle.png
+head/heads/human/male_plump/walk.png
 Stephen Challener (Redshrike),??
 CC BY-SA 3.0
 original head by Redshrike, plump version by ??
 https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
 https://opengameart.org/content/lpc-folk
 
-head/heads/lizard/female/idle.png
-head/heads/lizard/male/idle.png
+head/heads/lizard/female/walk.png
+head/heads/lizard/male/walk.png
 bluecarrot16,Benjamin K. Smith (BenCreating),Nila122
 CC BY-SA 3.0
 original lizard/drake by Nila122, reworked by BenCreating, modular head and further revisions by bluecarrot16. Nila122 gave blanket permission to MedicineStorm to use Nila122's LPC assets under OGA-BY 3.0 (where original or derived only from other works under OGA-BY).
 https://opengameart.org/content/drakes-and-lizardfolk
 https://opengameart.org/content/lpc-character-bases
 
-head/heads/orc/female/idle.png
+head/heads/orc/female/walk.png
 bluecarrot16,Matthew Krohn (makrohn),Marcel van de Steeg (MadMarcel),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 human head adapted to orc by madmarcel, hurt/cast animations made by makrohn, headless version and tweaks by bluecarrot16
@@ -272,7 +286,7 @@ https://opengameart.org/content/lpc-female-orcogregoblintroll-base-walkcycle
 https://opengameart.org/content/lpc-ladies
 https://opengameart.org/content/lpc-character-bases
 
-head/heads/orc/male/idle.png
+head/heads/orc/male/walk.png
 bluecarrot16,Matthew Krohn (makrohn),Stephen Challener (Redshrike),Zi Ye
 CC BY-SA 3.0
 Sinbad the ogre design by Zi Ye, original 4-direction sprite by Redshrike, additional hurt/cast animations by makrohn, headless version by bluecarrot16
@@ -281,13 +295,7 @@ https://opengameart.org/content/sinbad-the-ogre
 https://opengameart.org/content/lpc-male-sheets
 https://opengameart.org/content/lpc-character-bases
 
-head/horns/backwards/adult/fg/idle.png
-head/horns/curled/adult/idle.png
-Nila122
-CC BY-SA 3.0
-https://opengameart.org/content/lpc-lizard-headgear
-
-legs/pants/male/idle.png
+legs/pants/male/walk.png
 bluecarrot16,JaidynReiman,ElizaWy,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 original male pants by wulax, recolors and edits to v3 base by bluecarrot16, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised
@@ -295,7 +303,7 @@ https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-
 https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 https://opengameart.org/content/lpc-expanded-pants
 
-legs/pants/thin/idle.png
+legs/pants/thin/walk.png
 bluecarrot16,JaidynReiman,ElizaWy,Joe White,Matthew Krohn (makrohn),Johannes Sjölund (wulax),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 original male pants by wulax, edited for female by Joe White, recolors and edits to v3 base by bluecarrot16, teen legs by ElizaWy derived from base, climb/jump/run/sit/emotes/revised combat by JaidynReiman based on ElizaWy's LPC Revised
@@ -304,21 +312,21 @@ https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 http://opengameart.org/content/lpc-clothing-updates
 https://opengameart.org/content/lpc-expanded-pants
 
-neck/scarf/idle.png
+neck/scarf/walk.png
 Nila122,JaidynReiman,Johannes Sjölund (wulax),Stephen Challener (Redshrike)
 CC BY-SA 3.0
 Original by Nila122, climb/sit/emote/jump/run animations by JaidynReiman
 https://opengameart.org/content/more-lpc-clothes-and-hair
 
-shoulders/pauldrons/male/idle.png
-shoulders/pauldrons/thin/idle.png
+shoulders/pauldrons/male/walk.png
+shoulders/pauldrons/thin/walk.png
 Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman
 CC BY-SA 3.0
 adapted to female base by makrohn, adapted to v3 bases by bluecarrot16, climb/jump/sit/emote/run/revised combat by JaidynReiman
 https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 http://opengameart.org/content/lpc-clothing-updates
 
-torso/armour/leather/female/idle.png
+torso/armour/leather/female/walk.png
 Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman
 CC BY-SA 3.0
 recolor of torso/armour/leather/female/brown.png, adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman
@@ -327,7 +335,7 @@ https://opengameart.org/content/lpc-combat-armor-for-women
 https://opengameart.org/content/lpc-clothing-updates
 https://opengameart.org/content/lpc-expanded-armor
 
-torso/armour/leather/male/idle.png
+torso/armour/leather/male/walk.png
 Johannes Sjölund (wulax),bluecarrot16,JaidynReiman
 CC BY-SA 3.0
 adapted to v3 bases by bluecarrot16, reduced colors and climb/emote/jump by JaidynReiman
@@ -335,7 +343,7 @@ https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 https://opengameart.org/content/lpc-clothing-updates
 https://opengameart.org/content/lpc-expanded-armor
 
-torso/armour/leather/teen/idle.png
+torso/armour/leather/teen/walk.png
 Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax),bluecarrot16,JaidynReiman
 CC BY-SA 3.0
 adapted to v3 bases by bluecarrot16, teen version by JaidynReiman adapted from Male and Female versions
@@ -344,7 +352,7 @@ https://opengameart.org/content/lpc-combat-armor-for-women
 https://opengameart.org/content/lpc-clothing-updates
 https://opengameart.org/content/lpc-expanded-armor
 
-torso/armour/plate/female/idle.png
+torso/armour/plate/female/walk.png
 JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Matthew Krohn (makrohn),Johannes Sjölund (wulax)
 CC BY-SA 3.0
 original by wulax, adapted to female base by makrohn, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)
@@ -352,21 +360,21 @@ https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 https://opengameart.org/content/lpc-combat-armor-for-women
 http://opengameart.org/content/lpc-clothing-updates
 
-torso/armour/plate/male/idle.png
+torso/armour/plate/male/walk.png
 Napsio (Vitruvian Studio),JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)
 CC BY-SA 3.0
 original by wulax, recolor by bigbeargames, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, run/jump/sit/climb/revised combat by JaidynReiman, reduced colors to 6 (based on Napsio's Vitruvian)
 https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 https://opengameart.org/content/lpc-combat-armor-for-women
 
-torso/armour/plate/teen/idle.png
+torso/armour/plate/teen/walk.png
 JaidynReiman,bluecarrot16,Michael Whitlock (bigbeargames),Johannes Sjölund (wulax)
 CC BY-SA 3.0
 original by wulax, color reduced to 7 colors and adapted to v3 bases by bluecarrot16, adapted to teen base from male/female by JaidynReiman
 https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 https://opengameart.org/content/lpc-combat-armor-for-women
 
-torso/clothes/longsleeve/longsleeve/female/idle.png
+torso/clothes/longsleeve/longsleeve/female/walk.png
 bluecarrot16,ElizaWy,JaidynReiman,Stephen Challener (Redshrike)
 CC BY-SA 3.0
 original by ElizaWy, edited to v3 bases by bluecarrot16; cleanup and climb/jump/run/sit/emote/revised combat adapted from LPC Revised by JaidynReiman
@@ -378,7 +386,7 @@ https://github.com/ElizaWy/LPC/tree/main/Characters/Clothing
 https://opengameart.org/content/lpc-expanded-sit-run-jump-more
 https://opengameart.org/content/lpc-expanded-simple-shirts
 
-torso/clothes/longsleeve/longsleeve/male/idle.png
+torso/clothes/longsleeve/longsleeve/male/walk.png
 JaidynReiman,Johannes Sjölund (wulax)
 CC BY-SA 3.0
 original by wulax; tweaks and further recolors by bluecarrot16; cleanup and climb/jump/run/sit/emote/revised combat adapted from LPC Revised by JaidynReiman
@@ -389,7 +397,7 @@ https://github.com/ElizaWy/LPC/tree/main/Characters/Clothing
 https://opengameart.org/content/lpc-expanded-sit-run-jump-more
 https://opengameart.org/content/lpc-expanded-simple-shirts
 
-torso/clothes/longsleeve/longsleeve/teen/idle.png
+torso/clothes/longsleeve/longsleeve/teen/walk.png
 bluecarrot16,ElizaWy,JaidynReiman,Stephen Challener (Redshrike),Johannes Sjölund (wulax)
 OGA BY 3.0
 body by Redshrike, shirt by ElizaWy derived from base, edited by bluecarrot16 to v3 bases; cleanup and climb/jump/run/sit/emote/revised combat adapted from LPC Revised by JaidynReiman
@@ -401,8 +409,8 @@ https://github.com/ElizaWy/LPC/tree/main/Characters/Clothing
 https://opengameart.org/content/lpc-expanded-sit-run-jump-more
 https://opengameart.org/content/lpc-expanded-simple-shirts
 
-torso/waist/obi/male/idle.png
-torso/waist/obi/thin/idle.png
+torso/waist/obi/male/walk.png
+torso/waist/obi/thin/walk.png
 JaidynReiman
 OGA BY 3.0
 https://opengameart.org/content/lpc-kimono-relm

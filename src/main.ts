@@ -1,6 +1,6 @@
 import './style.css';
 import { wizardMarkup } from './wizard-view';
-import { outfits, type SpriteAppearance } from './sprite';
+import { defaultHorns, outfits, type SpriteAppearance } from './sprite';
 import { facePixels } from './face';
 import { OverworldRenderer } from './overworld';
 import { initialCharacterChoices } from './defaults';
@@ -47,6 +47,8 @@ function updatePortrait(form: HTMLFormElement): void {
     eyewear: selected(data.get('eyewear')) || 'None',
     primaryColor: selected(data.get('primaryColor')),
     secondaryColor: selected(data.get('secondaryColor')),
+    eyeColor: selected(data.get('eyeColor')),
+    hornShape: selected(data.get('hornShape')) || undefined,
     skinColor: selected(data.get('skinColor')),
     hairColor: selected(data.get('hairColor')),
     beardColor: selected(data.get('beardColor')),
@@ -59,9 +61,9 @@ function updatePortrait(form: HTMLFormElement): void {
     if (!canvas) continue;
     const hair = appearance.hairStyle === 'Bald' ? 'bald' : appearance.hairStyle.toLowerCase() + ' hair';
     const beard = appearance.beardStyle === 'None' ? 'no beard' : appearance.beardStyle.toLowerCase() + ' beard';
-    const accessories = [appearance.headwear, appearance.eyewear].filter(value => value !== 'None');
+    const accessories = [appearance.headwear, appearance.eyewear, appearance.hornShape && appearance.hornShape + ' horns'].filter(Boolean).filter(value => value !== 'None');
     const label = kind === 'face' ? 'Face portrait' : 'Overworld sprite';
-    canvas.setAttribute('aria-label', [`${label}, ${appearance.gender} ${appearance.species} ${appearance.characterClass}, ${hair}, ${beard}`, ...accessories].join(', '));
+    canvas.setAttribute('aria-label', [`${label}, ${appearance.gender} ${appearance.species} ${appearance.characterClass}, ${hair}, ${beard}, ${appearance.eyeColor} eyes`, ...accessories].join(', '));
     if (kind === 'face') {
       const context = canvas.getContext('2d');
       if (!context) continue;
@@ -181,10 +183,11 @@ function render(previous?: FormData): void {
     if ((control instanceof HTMLInputElement || control instanceof HTMLSelectElement) && typeof value === 'string') control.value = value;
   }
   // Defaults are selected only on initial render or when a controlling choice changes.
-  for (const [name, fallback] of Object.entries({ class: characterClass, species: ancestry, background, method, bonusMode: '+2 and +1', order, humanFeat, humanMagicList: magicList, gender: 'Neutral', hairStyle: 'Short', beardStyle: 'None', headwear: 'None', eyewear: 'None' })) {
+  for (const [name, fallback] of Object.entries({ class: characterClass, species: ancestry, background, method, bonusMode: '+2 and +1', order, humanFeat, humanMagicList: magicList, gender: 'Neutral', hairStyle: 'Short', beardStyle: 'None', headwear: 'None', eyewear: 'None', hornShape: defaultHorns(ancestry) || '' })) {
     const control = form.elements.namedItem(name);
     if (control instanceof HTMLSelectElement && !control.value) control.value = fallback;
   }
+  overworld.bind(form, () => updatePortrait(form));
   updatePortrait(form);
   updatePointBuyTracker(form);
   form.addEventListener('input', event => {
@@ -337,6 +340,7 @@ function showCharacter(character: Character, warning?: string): void {
     const accessories = [headwear, eyewear].filter(item => item && item !== 'None');
     add('p', [outfits[character.class].description, primaryColor, secondaryColor, ...accessories].join(' · '));
   }
+  if (character.choices.eyeColor) add('p', `Eyes: ${character.choices.eyeColor}${character.choices.hornShape ? ' · Horns: ' + character.choices.hornShape : ''}`);
   if (character.choices.skinColor) add('p', `Appearance: ${character.choices.gender ? character.choices.gender + ', ' : ''}skin ${character.choices.skinColor}, ${character.choices.hairStyle.toLowerCase()} hair (${character.choices.hairColor}), ${character.choices.beardStyle.toLowerCase()} beard${character.choices.beardStyle === 'None' ? '' : ' (' + (character.choices.beardColor || character.choices.hairColor) + ')'}.`);
   if (warning) add('p', warning);
   add('p', `Hit points ${character.hitPoints}  ·  Speed ${character.speed} ft.  ·  ${character.size}  ·  Proficiency bonus +2`);

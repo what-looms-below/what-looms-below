@@ -1,3 +1,4 @@
+import { hornPixels } from './horns.ts';
 import { pixelArt, shadeColor, type PixelRect } from './pixel-art.ts';
 import { outfitColors, type SpriteAppearance } from './sprite.ts';
 
@@ -65,9 +66,17 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
 
   // Jaw width and chin vary independently of the hairstyle.
   const jaw = (broad ? 3 : 0) + (masculine ? 2 : feminine ? -1 : 0);
-  shape(shade, 14,25, 16,17, 22,10, 29,7, 39,8, 47,13, 51,22, 49,36,
-    42+jaw,45, 31+jaw,52, 25-jaw,52, 17-jaw,44, 14,36);
-  fill(skin, 15,25, 17,17, 23,10, 31,8, 39,10, 44,16, 43,33, 39+jaw,43, 30,50, 25-jaw,51, 18-jaw,43, 15,36);
+  if (dragon) {
+    // The brow, snout and jaw share a single outer contour.
+    shape(shade, 14,25, 16,17, 22,10, 29,7, 39,8, 47,13, 51,22, 49,36,
+      42+jaw,45, 31+jaw,51, 22,52, 13,50, 9,47, 7,42, 8,38, 14,35);
+    fill(skin, 15,25, 17,17, 23,10, 31,8, 39,10, 44,16, 43,33, 39+jaw,43,
+      31,47, 23,50, 13,48, 9,44, 8,41, 9,38, 15,35);
+  } else {
+    shape(shade, 14,25, 16,17, 22,10, 29,7, 39,8, 47,13, 51,22, 49,36,
+      42+jaw,45, 31+jaw,52, 25-jaw,52, 17-jaw,44, 14,36);
+    fill(skin, 15,25, 17,17, 23,10, 31,8, 39,10, 44,16, 43,33, 39+jaw,43, 30,50, 25-jaw,51, 18-jaw,43, 15,36);
+  }
   fill(light, 17,22, 21,14, 28,10, 34,10, 23,17);
   fill(light, 17,35, 22,36, 20,40, 18,39);
   fill(light, 32,37, 39,35, 36,38);
@@ -80,6 +89,18 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
     dot(deep, 34,40);
   }
 
+  if (dragon) {
+    // Offset rows of scutes wrap around the brow, cheek and lower jaw.
+    for (const [x,y] of [[21,17],[27,16],[33,17],[24,20],[30,20],[36,21],[40,24],
+      [40,35],[37,38],[42,39],[35,42],[39,43],[25,48],[31,48]]) {
+      fill(shade, x-2,y, x+2,y, x,y+2);
+      line(deep, x-2,y, x,y+2, x+2,y);
+      dot(light, x-1,y, 2);
+    }
+    fill(shade, 15,28, 16,23, 24,26, 26,30);
+    fill(shade, 28,30, 32,25, 43,22, 38,28);
+    line(light, 30,27, 38,24);
+  }
   // Far eye is foreshortened. Leave a bright catchlight against the iris.
   for (const x of [17,30]) {
     const width = x === 17 ? 6 : 9;
@@ -88,7 +109,13 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
     fill(shade, x-1,top, x+2,top-3, x+width,top-2, x+width,top+2, x,34);
     fill(ivory, x,top+1, x+width-1,top, x+width-2,33, x+2,34, x,33);
     dot(ink, iris,top, 4,35-top);
-    dot(dragon || species === 'Tiefling' ? gold : '#448681', iris+1,33, 2,2);
+    if (dragon) {
+      dot(appearance.eyeColor, iris-1,top+1, 6,34-top);
+      dot(ink, iris+1,top, 1,35-top);
+    } else {
+      dot(appearance.eyeColor, iris+1,top+1, 2,34-top);
+      dot(ink, iris+1,top+1);
+    }
     dot(ivory, iris,top+1);
     line(ink, x-1,top+1, x+2,top-1, x+width-2,top-1, x+width,top);
     dot(ink, x+1,top, width-1);
@@ -100,11 +127,20 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
   }
 
   if (dragon) {
-    shape(shade, 24,34, 32,36, 39,42, 34,47, 19,47, 13,43, 14,39);
-    fill(light, 15,40, 24,35, 31,37, 33,40, 21,42);
-    dot(ink, 17,40, 2); dot(ink, 25,39, 2);
-    line(ink, 15,43, 24,45, 35,43);
-    for (const x of [35,39,43]) line(deep, x,38, x+1,40, x+3,37);
+    // Carry the bridge highlight down from between the eyes. Only the
+    // opening of the mouth gets an ink line, which tapers into the cheek.
+    fill(light, 26,30, 27,34, 20,40, 10,41, 9,39, 15,36, 21,36);
+    fill(shade, 27,34, 29,36, 25,40, 19,42, 23,39);
+    line(deep, 11,40, 13,39, 13,40);
+    line(ink, 19,40, 22,39, 22,40);
+    line(light, 20,38, 23,37, 24,39);
+    fill(shade, 9,43, 19,44, 29,42, 34,40, 31,45, 21,48, 12,46);
+    fill(light, 11,46, 19,47, 30,45, 25,49, 18,50, 14,49);
+    line(ink, 8,43, 13,45, 21,45, 29,43);
+    line(deep, 30,43, 34,41, 36,41);
+    fill(ivory, 14,45, 16,45, 15,47);
+    fill(ivory, 25,44, 27,44, 26,46);
+    line(shade, 18,48, 20,50, 22,48);
   } else {
     const nose = species === 'Gnome' || species === 'Dwarf' ? 21 : 24;
     fill(shade, 26,33, nose,39, 27,40, 28,39);
@@ -257,16 +293,10 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
       line(ivory, x-4,30, x-2,28);
     }
   }
-  if (dragon || species === 'Tiefling') {
-    for (const x of [16,49]) {
-      const d = x === 16 ? -1 : 1;
-      const tip = dragon ? 6 : 1;
-      shape('#a17156', x-3*d,16, x+5*d,11, x+9*d,tip, x+10*d,14, x+6*d,21, x,24);
-      fill(ivory, x-2*d,16, x+6*d,11, x+9*d,tip+3, x+7*d,14, x,19);
-      line(deep, x+d,14, x+7*d,17);
-      line(ink, x,20, x+5*d,21);
-    }
-    if (dragon) shape(skin, 45,32, 61,27, 55,34, 59,35, 46,41, 49,35);
+  if (dragon) {
+    shape(shade, 44,30, 61,24, 55,32, 62,34, 54,37, 55,42, 45,39, 48,35);
+    line(light, 47,31, 57,27, 51,34, 58,34);
+    line(deep, 47,37, 51,34, 53,39);
   }
-  return pixels;
+  return pixels.concat(hornPixels(appearance, 'portrait'));
 }
