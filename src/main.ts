@@ -1,3 +1,4 @@
+import { classCantripCount, classSpellcasting, invocationDescriptions, masteryCount, spellsInSpellbook, tomeSpellsAvailable } from './class-choices';
 import './style.css';
 import { wizardMarkup } from './wizard-view';
 import { defaultHorns, outfits, type SpriteAppearance } from './sprite';
@@ -116,6 +117,7 @@ function validatePage(form: HTMLFormElement, pageIndex: number): boolean {
   if (!message && pageIndex === 2) {
     const characterClass = selected(data.get('class')) as CharacterClass;
     if (!unique(list(data, 'classSkill', classes[characterClass].count))) { markDuplicateChoices(form, data, 'classSkill', classes[characterClass].count); message = 'Choose different class skill proficiencies.'; }
+    if (!message && characterClass === 'Bard' && !unique(list(data, 'classTool', 3))) { markDuplicateChoices(form, data, 'classTool', 3); message = 'Choose three different musical instruments.'; }
   }
   if (!message && pageIndex === 3 && !unique(list(data, 'language', 2))) { markDuplicateChoices(form, data, 'language', 2); message = 'Choose two different languages.'; }
   if (!message && pageIndex === 3 && ['Acolyte', 'Sage'].includes(selected(data.get('background'))) && !unique(list(data, 'backgroundMagicCantrip', 2))) {
@@ -203,7 +205,7 @@ function render(previous?: FormData): void {
     if (!(target instanceof HTMLSelectElement)) return;
     target.removeAttribute('aria-invalid');
     target.removeAttribute('aria-describedby');
-    if (['class', 'species', 'background', 'method', 'bonusMode', 'order', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {
+    if (['class', 'species', 'background', 'method', 'bonusMode', 'order', 'divineOrder', 'invocation', 'classEquipment', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {
       const next = new FormData(form);
       // Keep custom dyes when changing class, but replace untouched defaults.
       if (target.name === 'class') {
@@ -211,7 +213,8 @@ function render(previous?: FormData): void {
           if (next.get(key) === outfits[characterClass][key]) next.delete(key);
         }
       }
-      if (target.name === 'class') for (const key of [...next.keys()]) if (/^(classSkill|classEquipment|expertise|mastery|druidCantrip|druidSpell)/.test(key)) next.delete(key);
+      if (target.name === 'class') for (const key of [...next.keys()]) if (/^(classSkill|classEquipment|classTool|bardInstrument|expertise|mastery|druidCantrip|druidSpell|classCantrip|classSpell|spellbook|divineOrder|invocation|tome)/.test(key)) next.delete(key);
+      if (target.name === 'invocation') for (const key of [...next.keys()]) if (/^tome/.test(key)) next.delete(key);
       if (target.name === 'background') for (const key of [...next.keys()]) if (/^(bonus1|bonus2|backgroundEquipment|backgroundMagic|gamingSet)/.test(key)) next.delete(key);
       if (target.name === 'species') for (const key of [...next.keys()]) if (/^(lineage|size|speciesMagicAbility|elfSkill|highElfCantrip|human)/.test(key)) next.delete(key);
       if (target.name === 'humanMagicList') for (const key of [...next.keys()]) if (/^humanMagic(Cantrip|Spell)/.test(key)) next.delete(key);
@@ -310,7 +313,31 @@ function createCharacter(form: HTMLFormElement): void {
   const expertise = characterClass === 'Rogue' ? checkChoices('expertise', 2, 'Expertise choices') : [];
   if (expertise.some(value => !startingSkills.includes(value))) { markFields(form, expertise.flatMap((value, i) => startingSkills.includes(value) ? [] : [`expertise${i}`])); errors.push('Rogue Expertise must be in proficient skills.'); }
   if (characterClass === 'Rogue' && languageChoices.includes(selected(data.get('rogueLanguage')))) { markFields(form, ['rogueLanguage']); errors.push('The Rogue’s extra language must be different from your other languages.'); }
-  if (characterClass !== 'Druid') checkChoices('mastery', characterClass === 'Fighter' ? 3 : 2, 'Weapon mastery choices');
+  const mastery = masteryCount(characterClass);
+  if (mastery) checkChoices('mastery', mastery, 'Weapon mastery choices');
+  const classTools = characterClass === 'Bard' ? checkChoices('classTool', 3, 'Musical instrument proficiencies') : characterClass === 'Monk' ? [selected(data.get('classTool0'))] : [];
+  const backgroundTool = background === 'Soldier' ? selected(data.get('gamingSet')) : backgrounds[background].tool;
+  if (classTools.includes(backgroundTool)) errors.push('Choose a class tool proficiency that differs from your background tool.');
+  if (ancestry === 'Human' && selected(data.get('humanFeat')) === 'Skilled' && list(data, 'skilled', 3).some(value => classTools.includes(value))) errors.push('Skilled must grant new tool proficiencies.');
+  const casting = classSpellcasting[characterClass];
+  if (casting) {
+    const count = classCantripCount(characterClass, selected(data.get('divineOrder')));
+    if (count) checkChoices('classCantrip', count, 'Class cantrips');
+    const prepared = checkChoices('classSpell', casting.preparedCount, 'Prepared spells');
+    if (characterClass === 'Wizard') {
+      const book = checkChoices('spellbook', 6, 'Spellbook spells');
+      if (!spellsInSpellbook(prepared, book)) errors.push('Wizard prepared spells must be in your spellbook.');
+    }
+    if (characterClass === 'Warlock' && selected(data.get('invocation')) === 'Pact of the Tome') {
+      const cantrips = checkChoices('tomeCantrip', 3, 'Book of Shadows cantrips');
+      const rituals = checkChoices('tomeRitual', 2, 'Book of Shadows rituals');
+      const lineage = selected(data.get('lineage'));
+      const speciesCantrips: Record<string, string[]> = { Drow: ['Dancing Lights'], 'Wood Elf': ['Druidcraft'], 'Forest Gnome': ['Minor Illusion'], 'Rock Gnome': ['Mending', 'Prestidigitation'], Abyssal: ['Poison Spray', 'Thaumaturgy'], Chthonic: ['Chill Touch', 'Thaumaturgy'], Infernal: ['Fire Bolt', 'Thaumaturgy'] };
+      const otherCantrips = [...list(data, 'classCantrip', count), ...list(data, 'backgroundMagicCantrip', 2), ...list(data, 'humanMagicCantrip', 2), selected(data.get('highElfCantrip')), ...(speciesCantrips[lineage] ?? [])];
+      const otherSpells = [...prepared, selected(data.get('backgroundMagicSpell')), selected(data.get('humanMagicSpell')), ...(lineage === 'Forest Gnome' ? ['Speak with Animals'] : [])];
+      if (!tomeSpellsAvailable(cantrips, otherCantrips) || !tomeSpellsAvailable(rituals, otherSpells)) errors.push('Book of Shadows spells must not already be prepared.');
+    }
+  }
   if (characterClass === 'Druid') { checkChoices('druidCantrip', selected(data.get('order')) === 'Magician' ? 3 : 2, 'Druid cantrips'); checkChoices('druidSpell', 4, 'Prepared Druid spells'); }
   if (background === 'Acolyte' || background === 'Sage') checkChoices('backgroundMagicCantrip', 2, 'Background cantrips');
   if (ancestry === 'Human' && selected(data.get('humanFeat')) === 'Magic Initiate') {
@@ -359,14 +386,18 @@ function showCharacter(character: Character, warning?: string): void {
   const lineage = character.choices.lineage;
   if (lineage && lineageTraits[lineage]) add('p', `${lineage}: ${lineageTraits[lineage]}`);
   if (character.species === 'Dragonborn' && lineage) add('p', `Draconic ancestry: ${lineage}.`);
+  if (character.class === 'Warlock' && invocationDescriptions[character.choices.invocation]) add('p', `${character.choices.invocation}: ${invocationDescriptions[character.choices.invocation]}`);
+  if (character.class === 'Cleric') add('p', character.choices.divineOrder === 'Protector' ? 'Protector: martial weapon proficiency and heavy armor training.' : 'Thaumaturge: an extra Cleric cantrip and a bonus to Arcana and Religion checks equal to your Wisdom modifier (minimum +1).');
   if (character.class === 'Druid') add('p', character.choices.order === 'Warden' ? 'Warden: martial weapon proficiency and medium armor training.' : 'Magician: an extra Druid cantrip and a bonus to Arcana and Nature checks equal to your Wisdom modifier (minimum +1).');
   add('h3', 'Your choices');
-  const descriptions: Record<string, string> = { lineage: 'Lineage', speciesMagicAbility: 'Species spellcasting ability', highElfCantrip: 'High Elf cantrip', humanFeat: 'Human feat', fightingStyle: 'Fighting Style', order: 'Primal Order', gamingSet: 'Gaming set', backgroundEquipment: 'Background equipment', classEquipment: 'Class equipment', humanMagicList: 'Human Magic Initiate list', backgroundMagicAbility: 'Background spellcasting ability', humanMagicAbility: 'Human feat spellcasting ability', backgroundMagicSpell: 'Background feat spell', humanMagicSpell: 'Human feat spell' };
+  const descriptions: Record<string, string> = { lineage: 'Lineage', speciesMagicAbility: 'Species spellcasting ability', highElfCantrip: 'High Elf cantrip', humanFeat: 'Human feat', fightingStyle: 'Fighting Style', order: 'Primal Order', gamingSet: 'Gaming set', divineOrder: 'Divine Order', invocation: 'Eldritch Invocation', bardInstrument: 'Starting instrument', backgroundEquipment: 'Background equipment', classEquipment: 'Class equipment', humanMagicList: 'Human Magic Initiate list', backgroundMagicAbility: 'Background spellcasting ability', humanMagicAbility: 'Human feat spellcasting ability', backgroundMagicSpell: 'Background feat spell', humanMagicSpell: 'Human feat spell' };
   for (const [key, label] of Object.entries(descriptions)) if (character.choices[key]) add('p', `${label}: ${character.choices[key]}`);
-  for (const [prefix, label] of [['mastery', 'Weapon masteries'], ['druidCantrip', 'Druid cantrips'], ['druidSpell', 'Druid prepared spells'], ['backgroundMagicCantrip', 'Background feat cantrips'], ['humanMagicCantrip', 'Human feat cantrips'], ['skilled', 'Skilled proficiencies']] as const) {
+  for (const [prefix, label] of [['classTool', 'Class tool proficiencies'], ['classCantrip', 'Class cantrips'], ['classSpell', 'Class prepared spells'], ['spellbook', 'Wizard spellbook'], ['tomeCantrip', 'Book of Shadows cantrips'], ['tomeRitual', 'Book of Shadows rituals'], ['mastery', 'Weapon masteries'], ['druidCantrip', 'Druid cantrips'], ['druidSpell', 'Druid prepared spells'], ['backgroundMagicCantrip', 'Background feat cantrips'], ['humanMagicCantrip', 'Human feat cantrips'], ['skilled', 'Skilled proficiencies']] as const) {
     const values = Object.entries(character.choices).filter(([key]) => new RegExp(`^${prefix}\\d+$`).test(key)).map(([, value]) => value);
     if (values.length) add('p', `${label}: ${values.join(', ')}`);
   }
+  const casting = classSpellcasting[character.class];
+  if (casting) add('p', `${character.class} spell save DC ${8 + 2 + modifier(character.scores[casting.ability])}; spell attack ${signed(2 + modifier(character.scores[casting.ability]))}${character.class === 'Ranger' ? '; Hunter’s Mark is always prepared' : ''}.`);
   if (character.class === 'Druid') add('p', `Druid spell save DC ${8 + 2 + modifier(character.scores.Wisdom)}; spell attack ${signed(2 + modifier(character.scores.Wisdom))}; Speak with Animals is always prepared.`);
   const exportButton = document.createElement('button'); exportButton.type = 'button'; exportButton.className = 'secondary'; exportButton.textContent = 'Download character JSON';
   exportButton.addEventListener('click', () => { const url = URL.createObjectURL(new Blob([JSON.stringify(character, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = 'character.json'; link.click(); URL.revokeObjectURL(url); });

@@ -5,7 +5,7 @@ import { abilityRoll, backgrounds, classes, hitPoints, modifier, pointBuySpent, 
 test('all SRD species, named backgrounds and requested classes are available', () => {
   assert.equal(species.length, 9);
   assert.deepEqual(Object.keys(backgrounds), ['Acolyte', 'Criminal', 'Sage', 'Soldier']);
-  assert.deepEqual(Object.keys(classes), ['Fighter', 'Rogue', 'Druid']);
+  assert.deepEqual(Object.keys(classes), ['Bard', 'Cleric', 'Monk', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard', 'Barbarian', 'Fighter', 'Rogue', 'Druid']);
 });
 test('score generation enforces standard array and point-buy costs', () => {
   assert.equal(validScores([15, 14, 13, 12, 10, 8], 'Standard array'), true);

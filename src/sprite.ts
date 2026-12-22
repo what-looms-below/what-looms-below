@@ -43,6 +43,15 @@ export const headwearStyles: Record<string, string> = {
 };
 
 export const outfits = {
+  Bard: { primaryColor: '#80526e', secondaryColor: '#d3a859', description: 'Tunic and cloak' },
+  Cleric: { primaryColor: '#d6d3bc', secondaryColor: '#b89c58', description: 'Tunic and cloak' },
+  Monk: { primaryColor: '#a76b43', secondaryColor: '#543e35', description: 'Tunic and cloak' },
+  Paladin: { primaryColor: '#637493', secondaryColor: '#d8bc70', description: 'Plate armor and pauldrons' },
+  Ranger: { primaryColor: '#567049', secondaryColor: '#66523b', description: 'Tunic and cloak' },
+  Sorcerer: { primaryColor: '#765382', secondaryColor: '#a67eae', description: 'Tunic and cloak' },
+  Warlock: { primaryColor: '#473b59', secondaryColor: '#9a557d', description: 'Tunic and cloak' },
+  Wizard: { primaryColor: '#435c8b', secondaryColor: '#9aaed1', description: 'Tunic and cloak' },
+  Barbarian: { primaryColor: '#805c42', secondaryColor: '#a34436', description: 'Leather armor and scarf' },
   Fighter: { primaryColor: '#526984', secondaryColor: '#afc5c6', description: 'Plate armor and pauldrons' },
   Rogue: { primaryColor: '#41364c', secondaryColor: '#a53847', description: 'Leather armor and scarf' },
   Druid: { primaryColor: '#508151', secondaryColor: '#345340', description: 'Tunic and cloak' },
@@ -75,7 +84,7 @@ export function overworldLayers(appearance: SpriteAppearance): SpriteLayer[] {
   }
 
   const { primary, secondary } = outfitColors(appearance);
-  const druid = characterClass === 'Druid';
+  const druid = !['Fighter', 'Paladin', 'Rogue', 'Barbarian'].includes(characterClass);
   const headY = body === 'male' ? 0 : 2;
   if (species === 'Dragonborn') add('body/tail/lizard/adult/bg', skinColor);
   if (druid) add('cape/solid/bg', secondary);
@@ -84,10 +93,10 @@ export function overworldLayers(appearance: SpriteAppearance): SpriteLayer[] {
   add('legs/pants/' + fit, '#55495b');
   add('feet/boots/basic/' + fit, '#805337');
   add('torso/clothes/longsleeve/longsleeve/' + body, primary);
-  if (characterClass === 'Fighter') {
+  if (characterClass === 'Fighter' || characterClass === 'Paladin') {
     add('torso/armour/plate/' + body);
     add('shoulders/pauldrons/' + fit, secondary);
-  } else if (characterClass === 'Rogue') {
+  } else if (characterClass === 'Rogue' || characterClass === 'Barbarian') {
     add('torso/armour/leather/' + body);
     add('neck/scarf', secondary, headY);
   } else {

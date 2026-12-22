@@ -124,3 +124,14 @@ test('the preview offers four directions and eye color, with horns only on horne
     assert.match(wizardMarkup({ ...view, ancestry }), /name="hornShape"/);
   }
 });
+
+
+test('Barbarian offers two melee weapon masteries', () => {
+  const html = wizardMarkup({ ...view, characterClass: 'Barbarian' });
+  const levelPage = html.split('data-step="5"')[1].split('id="errors"')[0];
+  assert.match(levelPage, /name="mastery0"/);
+  assert.match(levelPage, /name="mastery1"/);
+  assert.doesNotMatch(levelPage, /name="mastery2"/);
+  assert.match(levelPage, /Greataxe/);
+  assert.doesNotMatch(levelPage, /Longbow|Blowgun/);
+});

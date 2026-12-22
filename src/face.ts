@@ -46,14 +46,14 @@ export function facePixels(appearance: SpriteAppearance): PixelRect[] {
   shape(cloth, 2,63, 7,56, 22,50, 30,59, 45,48, 60,56, 63,63);
   fill(fold, 15,63, 22,53, 30,60, 46,50, 53,63);
   line(trim, 7,57, 20,52, 26,60);
-  if (characterClass === 'Fighter') {
+  if ((characterClass === 'Fighter' || characterClass === 'Paladin')) {
     shape(shadeColor(secondary, -.4), 32,63, 36,56, 46,49, 54,50, 61,55, 63,63);
     fill(secondary, 35,62, 38,56, 46,50, 53,51, 57,54, 48,54, 41,57);
     line(ivory, 38,56, 46,50, 52,51);
     line(ink, 42,63, 48,57, 58,57);
     line(gold, 44,63, 49,58, 57,58);
     dot(gold, 38,60, 2,2);
-  } else if (characterClass === 'Rogue') {
+  } else if ((characterClass === 'Rogue' || characterClass === 'Barbarian')) {
     shape(shadeColor(secondary, -.38), 17,48, 31,53, 50,44, 53,52, 45,57, 22,63, 16,55);
     fill(secondary, 18,50, 31,55, 49,46, 45,51, 26,59);
     line(shadeColor(secondary, .32), 21,53, 29,56, 39,52);
