@@ -1,6 +1,10 @@
 .icarel { height: 100dvh; display: grid; grid-template-rows: auto minmax(0,1fr) auto; background: #102323; color: #ffebc1; }
 .village-title, .toolbar, .rotation { display: flex; align-items: center; justify-content: center; gap: 1rem; }
 .village-title { display: grid; grid-template-columns: 1fr auto 1fr; padding: .55rem 2vw; border-bottom: 2px solid #b68b49; }
+.traveler-controls { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; min-width: 0; }
+.icarel #music { min-height: 34px; padding: .4rem .65rem; white-space: nowrap; }
+.icarel .music-credit { position: absolute; left: .4rem; bottom: .4rem; background: #102323de; padding: .25rem .5rem; border-radius: 3px; color: #ffebc1; font: 12px system-ui, sans-serif; text-decoration: none; }
+.music-credit:hover { text-decoration: underline; }
 .village-title a, #traveler, .toolbar { font: 600 .88rem system-ui, sans-serif; color: #efd8ad; }
 #traveler { text-align: right; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .icarel h1 { margin: 0; font-size: 2rem; letter-spacing: .05em; }
@@ -23,6 +27,7 @@
   .village-title a, #traveler { font-size: .73rem; }
 }
 @media (max-width: 500px) {
+  #traveler { display: none; }
   .rotation { display: grid; grid-template-columns: 1fr 1fr; }
   .rotation output { grid-area: 1 / 1 / 2 / 3; }
 }

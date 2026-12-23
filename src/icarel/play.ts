@@ -2,6 +2,7 @@ import type { SpriteAppearance } from '../sprite';
 import { stride, type Direction } from '../walk';
 import { movement, project, start, views, walk } from './map';
 import { createScene } from './scene';
+import { bindMusic } from './music';
 import './play.css';
 
 const bindings: Record<string, string> = {
@@ -11,10 +12,13 @@ const bindings: Record<string, string> = {
 
 export async function play(root: HTMLElement, name: string, appearance: SpriteAppearance) {
   root.innerHTML = `<div class="icarel">
-    <div class="village-title"><a href="./">← Character</a><h1>Icarel</h1><span id="traveler"></span></div>
+    <div class="village-title"><a href="./">← Character</a><h1>Icarel</h1>
+      <div class="traveler-controls"><span id="traveler"></span><button id="music">Play music</button></div>
+    </div>
     <div class="viewport">
       <canvas aria-label="Icarel market square. Walk with ZQSD or arrows. Rotate with A or E."></canvas>
       <p role="status">Loading Icarel…</p>
+      <a class="music-credit" href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">Original music by Marllon Silva (xDeviruchi)</a>
     </div>
     <div class="toolbar">
       <div class="pad" aria-label="Walk">
@@ -35,6 +39,8 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
   const status = root.querySelector('p')!;
   const output = root.querySelector('output')!;
   const gridButton = root.querySelector('button#grid')!;
+  const startMusic = bindMusic(root.querySelector<HTMLButtonElement>('#music')!);
+  canvas.addEventListener('click', startMusic);
   const loaded = await createScene(canvas, appearance).catch(error => {
     console.error(error);
     status.textContent = 'Could not load the village or hero artwork. Reload to try again.';
@@ -64,6 +70,7 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
   }).observe(canvas);
 
   function changeView(delta: number) {
+    startMusic();
     angle = (angle + delta + 4) % 4;
     if (!delta) grid = !grid;
     gridButton.setAttribute('aria-pressed', String(grid));
@@ -107,6 +114,7 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
     if (pending) requestAnimationFrame(tick);
   }
   function press(id: string, key: string) {
+    startMusic();
     keys.set(id, key);
     if (!pending) {
       last = performance.now() - 16;

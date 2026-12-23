@@ -12,6 +12,10 @@ The canvas renderer projects a shared 3D terrain map and depth-sorts directional
 
 Trees sway and waves move while the village is visible. Enable reduced motion on your device to stop these animations.
 
+**Definitely Our Town** starts on your first move, view change, or click in Icarel. Use the music button to pause or resume. The browser remembers your mute setting. The introductory section plays once, then the track repeats from its embedded loop point.
+
+Original music by [Marllon Silva (xDeviruchi)](https://www.youtube.com/xdeviruchi), from the [16-Bit Fantasy & Adventure Music Pack](https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack). The track is licensed for use in the game. Do not redistribute it as standalone music.
+
 ## Character creation
 
 When a group requires distinct choices, selecting an option disables it in the other dropdowns. Clear or change the selection to free it again. Wizard spellbook and prepared spell choices remain separate.
