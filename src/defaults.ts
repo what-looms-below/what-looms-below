@@ -4,8 +4,8 @@ import { backgrounds, classes } from './rules.ts';
 export function initialCharacterChoices(): FormData {
   const choices = new FormData();
   const defaults: Record<string, string> = {
-    name: 'The intrepid hero', alignment: 'Neutral Good',
-    species: 'Human', size: 'Medium', humanSkill: 'Arcana', humanFeat: 'Skilled',
+    name: 'Intrepid Hero',
+    species: 'Human', humanSkill: 'Arcana', humanFeat: 'Skilled',
     skilled0: 'Deception', skilled1: 'Medicine', skilled2: 'Stealth',
     class: 'Fighter', classSkill0: 'Perception', classSkill1: 'History',
     classEquipment: `A: ${classes.Fighter.equipment[0]}`,

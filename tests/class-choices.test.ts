@@ -1,3 +1,4 @@
+import { equipmentGuide, skillGuide } from '../src/class-guide.ts';
 import { classCantripCount, classSpellcasting, invocations, masteryCount, spellsInSpellbook, tomeSpellsAvailable } from '../src/class-choices.ts';
 import { classes, hitPoints } from '../src/rules.ts';
 import { wizardMarkup } from '../src/wizard-view.ts';
@@ -17,7 +18,7 @@ test('all twelve classes have starting hit points, equipment, and an outfit in t
 });
 
 test('new classes render only their eligible weapon mastery and spell choices', () => {
-  for (const characterClass of ['Bard', 'Cleric', 'Monk', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'] as const) {
+  for (const characterClass of ['Bard', 'Cleric', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'] as const) {
     const page = wizardMarkup({ ...view, characterClass }).split('data-step="5"')[1].split('id="errors"')[0];
     const casting = classSpellcasting[characterClass];
     assert.equal((page.match(/name="mastery\d"/g) ?? []).length, masteryCount(characterClass), characterClass);
@@ -61,4 +62,34 @@ test('spellbook and Book of Shadows reject ineligible spell choices', () => {
   assert.equal(spellsInSpellbook(['Shield', 'Sleep'], ['Shield', 'Magic Missile']), false);
   assert.equal(tomeSpellsAvailable(['Guidance', 'Light'], ['Eldritch Blast']), true);
   assert.equal(tomeSpellsAvailable(['Guidance', 'Light'], ['Guidance', 'Eldritch Blast']), false);
+});
+
+test('each class skill explains its use and proficiency bonus with an example', () => {
+  for (const job of Object.values(classes)) {
+    for (const name of job.skills) {
+      const [story, rule] = skillGuide(name);
+      assert.notEqual(story, skillGuide('')[0]);
+      assert.ok(rule.includes('(' + name + ')'));
+      assert.match(rule, /\+2/);
+    }
+  }
+});
+
+test('equipment comparisons retain exact saved values and distinguish Fighter loadouts', () => {
+  for (const characterClass of Object.keys(classes) as (keyof typeof classes)[]) {
+    const job = classes[characterClass];
+    const data = new FormData();
+    for (const [index, contents] of job.equipment.entries()) {
+      const value = String.fromCharCode(65 + index) + ': ' + contents;
+      data.set('classEquipment', value);
+      const html = wizardMarkup({ ...view, step: 2, data, characterClass });
+      assert.ok(html.includes('name="classEquipment" value="' + value + '" required checked'));
+      assert.equal(html.match(/required checked/g)?.length, 1);
+      const [title, flavor, effect] = equipmentGuide(characterClass, index);
+      assert.ok(html.includes(flavor) && html.includes(effect));
+      assert.equal(title === 'Gold only', index === job.equipment.length - 1);
+    }
+  }
+  assert.match(equipmentGuide('Fighter', 0)[2], /greatsword/);
+  assert.match(equipmentGuide('Fighter', 1)[2], /longbow/);
 });

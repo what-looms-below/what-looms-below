@@ -54,3 +54,7 @@ export function spellsInSpellbook(prepared: readonly string[], spellbook: readon
 export function tomeSpellsAvailable(chosen: readonly string[], alreadyPrepared: readonly string[]): boolean {
   return chosen.every(spell => !alreadyPrepared.includes(spell));
 }
+
+export function hasLevelOneChoices(job: CharacterClass): boolean {
+  return !!classSpellcasting[job] || masteryCount(job) > 0 || job === 'Druid';
+}

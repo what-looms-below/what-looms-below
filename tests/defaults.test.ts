@@ -5,8 +5,8 @@ import { backgrounds, classes, skillOverlaps, validScores } from '../src/rules.t
 
 test('new character defaults form a valid, non-overlapping Fighter', () => {
   const data = initialCharacterChoices();
-  assert.equal(data.get('name'), 'The intrepid hero');
-  assert.equal(data.get('alignment'), 'Neutral Good');
+  assert.equal(data.get('name'), 'Intrepid Hero');
+  assert.equal(data.get('alignment'), null);
   assert.equal(data.get('class'), 'Fighter');
   assert.equal(data.get('background'), 'Soldier');
   assert.equal(data.get('classEquipment'), `A: ${classes.Fighter.equipment[0]}`);
@@ -21,9 +21,8 @@ test('new character defaults form a valid, non-overlapping Fighter', () => {
 test('each new draft gets independent editable choices', () => {
   const first = initialCharacterChoices();
   first.set('name', 'A different hero');
-  first.set('alignment', 'Chaotic Good');
   const second = initialCharacterChoices();
   assert.equal(first.get('name'), 'A different hero');
-  assert.equal(second.get('name'), 'The intrepid hero');
-  assert.equal(second.get('alignment'), 'Neutral Good');
+  assert.equal(second.get('name'), 'Intrepid Hero');
+  assert.equal(second.get('alignment'), null);
 });

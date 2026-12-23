@@ -1,9 +1,16 @@
-import { classCantripCount, classSpellcasting, invocationDescriptions, masteryCount, spellsInSpellbook, tomeSpellsAvailable } from './class-choices';
+import { levelGuide } from './level-guide';
+import { backgroundGuide } from './background-guide';
+import { backgroundIncrease, scoreGuide } from './score-guide';
+import { skillGuide } from './class-guide';
+import { bindGrid, commitChoice, stages, type Stage } from './opening';
+import './opening.css';
+import { hasLevelOneChoices, classCantripCount, classSpellcasting, invocationDescriptions, masteryCount, spellsInSpellbook, tomeSpellsAvailable } from './class-choices';
 import './style.css';
 import { updateChoices } from './choice-groups';
 import { wizardMarkup } from './wizard-view';
 import { defaultHorns, outfits, type SpriteAppearance } from './sprite';
-import { facePixels } from './face';
+import { portraitPixels, portraitTheme } from './portrait';
+import { speciesSize } from './heritage';
 import { OverworldRenderer } from './overworld';
 import { initialCharacterChoices } from './defaults';
 import { abilities, abilityRoll, backgrounds, classes, hitPoints, lineageTraits, modifier, originFeatDescription, pointBuyBudget, pointBuySpent, rollAbility, skillOverlaps, skills, speciesTraits, speed, validScores, type Background, type CharacterClass, type Species, type SpellList } from './rules';
@@ -41,8 +48,8 @@ const overworld = new OverworldRenderer();
 
 function updatePortrait(form: HTMLFormElement): void {
   if (currentStep !== 1) return;
-  const appearance = readAppearance(new FormData(form));
-  paintPortrait(form, appearance);
+  const data = new FormData(form);
+  paintPortrait(form, readAppearance(data), data);
 }
 
 function readAppearance(data: FormData): SpriteAppearance {
@@ -64,7 +71,7 @@ function readAppearance(data: FormData): SpriteAppearance {
   };
 }
 
-function paintPortrait(form: HTMLFormElement, appearance: SpriteAppearance) {
+function paintPortrait(form: HTMLFormElement, appearance: SpriteAppearance, data: FormData) {
   for (const [id, kind] of [['face-sprite', 'face'], ['overworld-sprite', 'overworld']] as const) {
     const canvas = root.querySelector<HTMLCanvasElement>(`#${id}`);
     if (!canvas) continue;
@@ -77,7 +84,8 @@ function paintPortrait(form: HTMLFormElement, appearance: SpriteAppearance) {
       const context = canvas.getContext('2d');
       if (!context) continue;
       context.clearRect(0, 0, canvas.width, canvas.height);
-      for (const pixel of facePixels(appearance)) {
+      const theme = portraitTheme(appearance.species, selected(data.get('lineage')), selected(data.get('portraitTheme')));
+      for (const pixel of portraitPixels(appearance, theme)) {
         context.fillStyle = pixel.color;
         context.fillRect(pixel.x, pixel.y, pixel.width, pixel.height);
       }
@@ -121,6 +129,11 @@ function validatePage(form: HTMLFormElement, pageIndex: number): boolean {
     const prefix = feat === 'Skilled' ? 'skilled' : feat === 'Magic Initiate' ? 'humanMagicCantrip' : '';
     const count = feat === 'Skilled' ? 3 : 2;
     if (prefix && !unique(list(data, prefix, count))) { markDuplicateChoices(form, data, prefix, count); message = 'Choose different options for the highlighted feat choices.'; }
+  }
+  const equipment = pageIndex === 2 ? 'classEquipment' : pageIndex === 3 ? 'backgroundEquipment' : null;
+  if (equipment && !data.has(equipment)) {
+    page?.querySelectorAll(`[name="${equipment}"]`).forEach(radio => radio.setAttribute('aria-invalid', 'true'));
+    if (!message) message = 'Choose a starting equipment option.';
   }
   if (!message && pageIndex === 2) {
     const characterClass = selected(data.get('class')) as CharacterClass;
@@ -177,7 +190,7 @@ function validatePage(form: HTMLFormElement, pageIndex: number): boolean {
   return true;
 }
 
-function render(previous?: FormData): void {
+function render(previous?: FormData, stage: Stage = 'name'): void {
   const data = previous ?? initialCharacterChoices();
   const characterClass = field(data, 'class', 'Fighter') as CharacterClass;
   const ancestry = field(data, 'species', 'Human') as Species;
@@ -186,7 +199,7 @@ function render(previous?: FormData): void {
   const humanFeat = field(data, 'humanFeat', 'Skilled');
   const method = field(data, 'method', 'Standard array');
   const magicList = field(data, 'humanMagicList', 'Cleric') as SpellList;
-  root.innerHTML = wizardMarkup({ data, step: currentStep, steps, characterClass, ancestry, background, order, humanFeat, method, magicList });
+  root.innerHTML = wizardMarkup({ data, stage, step: currentStep, steps, characterClass, ancestry, background, order, humanFeat, method, magicList });
   const form = root.querySelector<HTMLFormElement>('#creator')!;
   for (const [key, value] of data.entries()) {
     const control = form.elements.namedItem(key);
@@ -201,10 +214,19 @@ function render(previous?: FormData): void {
   updateChoices(selects);
   overworld.bind(form, () => updatePortrait(form));
   updatePortrait(form);
-  updatePointBuyTracker(form);
+  const updateScores = () => {
+    if (currentStep !== 4) return;
+    updatePointBuyTracker(form);
+    const draft = new FormData(form);
+    for (const card of form.querySelectorAll<HTMLElement>('[data-score-guide]')) {
+      const content = scoreGuide(draft, abilities[Number(card.dataset.scoreGuide)]);
+      if (card.innerHTML !== content) card.innerHTML = content;
+    }
+  };
+  updateScores();
   form.addEventListener('input', event => {
     updatePortrait(form);
-    updatePointBuyTracker(form);
+    updateScores();
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) { event.target.removeAttribute('aria-invalid'); event.target.removeAttribute('aria-describedby'); }
     if (currentStep === 4 && event.target instanceof HTMLInputElement && event.target.name.startsWith('score')) {
       root.querySelector<HTMLElement>('#errors')!.hidden = true;
@@ -212,22 +234,32 @@ function render(previous?: FormData): void {
   });
   form.addEventListener('change', event => {
     const target = event.target;
+    if (target instanceof HTMLInputElement && target.type === 'radio') {
+      form.querySelectorAll(`[name="${target.name}"]`).forEach(radio => radio.removeAttribute('aria-invalid'));
+      // Only a Bard's package changes the fields that follow.
+      if (target.name === 'classEquipment' && characterClass === 'Bard') {
+        render(new FormData(form));
+        root.querySelector<HTMLInputElement>('[name="classEquipment"]:checked')?.focus();
+      }
+      return;
+    }
     if (!(target instanceof HTMLSelectElement)) return;
+    const card = target.closest('.decision');
+    const guide = card?.hasAttribute('data-level-guide') ? levelGuide
+      : card?.hasAttribute('data-background-guide') ? backgroundGuide
+      : card?.hasAttribute('data-skill-guide') ? (_: string, value: string) => skillGuide(value)
+      : null;
+    if (card && guide) {
+      const [story, effect] = guide(target.name, target.value);
+      card.querySelector('em')!.textContent = story;
+      card.querySelector('p')!.textContent = effect;
+    }
     updateChoices(selects);
     target.removeAttribute('aria-invalid');
     target.removeAttribute('aria-describedby');
-    if (['class', 'species', 'background', 'method', 'bonusMode', 'order', 'divineOrder', 'invocation', 'classEquipment', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {
+    if (['method', 'bonusMode', 'order', 'divineOrder', 'invocation', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {
       const next = new FormData(form);
-      // Keep custom dyes when changing class, but replace untouched defaults.
-      if (target.name === 'class') {
-        for (const key of ['primaryColor', 'secondaryColor'] as const) {
-          if (next.get(key) === outfits[characterClass][key]) next.delete(key);
-        }
-      }
-      if (target.name === 'class') for (const key of [...next.keys()]) if (/^(classSkill|classEquipment|classTool|bardInstrument|expertise|mastery|druidCantrip|druidSpell|classCantrip|classSpell|spellbook|divineOrder|invocation|tome)/.test(key)) next.delete(key);
       if (target.name === 'invocation') for (const key of [...next.keys()]) if (/^tome/.test(key)) next.delete(key);
-      if (target.name === 'background') for (const key of [...next.keys()]) if (/^(bonus1|bonus2|backgroundEquipment|backgroundMagic|gamingSet)/.test(key)) next.delete(key);
-      if (target.name === 'species') for (const key of [...next.keys()]) if (/^(lineage|size|speciesMagicAbility|elfSkill|highElfCantrip|human)/.test(key)) next.delete(key);
       if (target.name === 'humanMagicList') for (const key of [...next.keys()]) if (/^humanMagic(Cantrip|Spell)/.test(key)) next.delete(key);
       if (target.name === 'method' && target.value === 'Rolled scores') {
         abilities.forEach((_, index) => {
@@ -268,20 +300,33 @@ function render(previous?: FormData): void {
     render(next);
     root.querySelector<HTMLButtonElement>(`[data-swap="${index}"]`)?.focus();
   }));
-  const navigate = (nextStep: number): void => {
+  const navigate = (nextStep: number, nextStage: Stage = 'name', next = new FormData(form)): void => {
     if (nextStep > currentStep && !validatePage(form, currentStep)) return;
-    const next = new FormData(form);
     currentStep = nextStep;
-    render(next);
+    render(next, nextStage);
+    window.scrollTo(0, 0);
     root.querySelector<HTMLElement>('.wizard-page:not([hidden]) h2')?.focus();
   };
+  if (currentStep === 0 && stage !== 'name') {
+    bindGrid(form, stage, ancestry, overworld, name => {
+      const next = new FormData(form);
+      commitChoice(next, stage, name);
+      navigate(stage === 'background' ? 1 : 0, stages[stages.indexOf(stage) + 1], next);
+    });
+  }
   root.querySelector<HTMLButtonElement>('#next')?.addEventListener('click', () => navigate(currentStep + 1));
-  root.querySelector<HTMLButtonElement>('#back')?.addEventListener('click', () => navigate(currentStep - 1));
+  root.querySelector<HTMLButtonElement>('#back')?.addEventListener('click', () => currentStep === 0
+    ? navigate(0, stages[stages.indexOf(stage) - 1])
+    : navigate(currentStep - 1, currentStep === 1 ? 'background' : 'name'));
   root.querySelectorAll<HTMLButtonElement>('[data-goto]').forEach(button => button.addEventListener('click', () => {
     const destination = Number(button.dataset.goto);
     if (destination <= currentStep) navigate(destination);
   }));
-  form.addEventListener('submit', event => { event.preventDefault(); if (validatePage(form, currentStep)) createCharacter(form); });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (currentStep === 0 && stage === 'name' && validatePage(form, 0)) navigate(0, 'species');
+    else if (currentStep === (hasLevelOneChoices(characterClass) ? steps.length - 1 : 4) && validatePage(form, currentStep)) createCharacter(form);
+  });
   root.querySelector<HTMLButtonElement>('#load')?.addEventListener('click', loadCharacter);
 }
 
@@ -292,17 +337,15 @@ function createCharacter(form: HTMLFormElement): void {
   const background = selected(data.get('background')) as Background;
   const errors: string[] = [];
   const required = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[required]')];
-  if (required.some(element => !element.value.trim())) errors.push('Complete all required fields.');
+  if (required.some(element => !element.value.trim() || element.validity.valueMissing)) errors.push('Complete all required fields.');
   const scores = abilities.map((_, i) => Number(data.get(`score${i}`)));
   const method = selected(data.get('method'));
   if (!validScores(scores, method)) errors.push('Check your ability scores and the chosen score method.');
-  const scoreMap = Object.fromEntries(abilities.map((ability, i) => [ability, scores[i]])) as Record<typeof abilities[number], number>;
-  if (selected(data.get('bonusMode')) === '+1 to all three') for (const ability of backgrounds[background].abilities) scoreMap[ability]++;
-  else {
+  const scoreMap = Object.fromEntries(abilities.map((ability, i) => [ability, scores[i] + backgroundIncrease(ability, background, data)])) as Record<typeof abilities[number], number>;
+  if (selected(data.get('bonusMode')) !== '+1 to all three') {
     const plusTwo = selected(data.get('bonus2')) as typeof abilities[number];
     const plusOne = selected(data.get('bonus1')) as typeof abilities[number];
     if (plusTwo === plusOne || !backgrounds[background].abilities.some(value => value === plusTwo) || !backgrounds[background].abilities.some(value => value === plusOne)) errors.push('Choose two different background abilities for +2 and +1.');
-    else { scoreMap[plusTwo] += 2; scoreMap[plusOne]++; }
   }
   if (Object.values(scoreMap).some(score => score > 20)) errors.push('Ability scores cannot exceed 20 after background increases.');
   const checkChoices = (prefix: string, count: number, label: string): string[] => {
@@ -360,7 +403,7 @@ function createCharacter(form: HTMLFormElement): void {
   if (errors.length) { errorBox.textContent = errors.join(' '); errorBox.hidden = false; errorBox.focus(); return; }
   errorBox.hidden = true;
   const entries = Object.fromEntries([...data.entries()].map(([key, value]) => [key, String(value)]));
-  const character = { version: 1, name: selected(data.get('name')).trim(), class: characterClass, level: 1, species: ancestry, background, size: selected(data.get('size')) || (['Gnome', 'Halfling'].includes(ancestry) ? 'Small' : 'Medium'), speed: speed(ancestry, selected(data.get('lineage'))), hitPoints: hitPoints(characterClass, scoreMap.Constitution, ancestry), proficiencyBonus: 2, scores: scoreMap, skills: startingSkills, expertise, languages: ['Common', ...languageChoices, ...(characterClass === 'Rogue' ? ['Thieves’ Cant', selected(data.get('rogueLanguage'))] : characterClass === 'Druid' ? ['Druidic'] : [])], choices: entries };
+  const character = { version: 1, name: selected(data.get('name')).trim(), class: characterClass, level: 1, species: ancestry, background, size: speciesSize(ancestry), speed: speed(ancestry, selected(data.get('lineage'))), hitPoints: hitPoints(characterClass, scoreMap.Constitution, ancestry), proficiencyBonus: 2, scores: scoreMap, skills: startingSkills, expertise, languages: ['Common', ...languageChoices, ...(characterClass === 'Rogue' ? ['Thieves’ Cant', selected(data.get('rogueLanguage'))] : characterClass === 'Druid' ? ['Druidic'] : [])], choices: entries };
   try { localStorage.setItem(storageKey, JSON.stringify(character)); } catch { errors.push('Your browser could not save this character locally.'); }
   showCharacter(character, errors[0]);
 }
@@ -376,7 +419,7 @@ function showCharacter(character: Character, warning?: string): void {
   explore.href = '?icarel';
   explore.textContent = 'Explore Icarel →';
   if (!warning) sheet.append(explore);
-  add('p', `${character.species} ${character.class} · ${character.background} · ${character.choices.alignment}`);
+  add('p', `${character.species} ${character.class} · ${character.background}`);
   const { headwear, eyewear, primaryColor, secondaryColor } = character.choices;
   if (primaryColor && secondaryColor) {
     const accessories = [headwear, eyewear].filter(item => item && item !== 'None');
@@ -439,7 +482,7 @@ function villageHero() {
   const outfit = outfits[appearance.characterClass];
   appearance.primaryColor ||= outfit.primaryColor;
   appearance.secondaryColor ||= outfit.secondaryColor;
-  return { name: field(data, 'name', 'The intrepid hero'), appearance };
+  return { name: field(data, 'name', 'Intrepid Hero'), appearance };
 }
 
 if (new URLSearchParams(location.search).has('playtest') && parent !== window) {

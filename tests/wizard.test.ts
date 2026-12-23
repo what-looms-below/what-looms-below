@@ -15,7 +15,7 @@ test('wizard displays one topic at a time in the requested order', () => {
   assert.deepEqual(pages.map(page => Number(page[1])), [0, 1, 2, 3, 4, 5]);
   assert.deepEqual(pages.filter(page => !page[2].includes('hidden')).map(page => Number(page[1])), [1]);
   assert.match(html, /name="gender"/);
-  assert.match(html, /id="face-sprite" width="64" height="64"/);
+  assert.match(html, /id="face-sprite" width="80" height="80"/);
   assert.match(html, /name="skinColor"/);
   assert.match(html, /name="hairStyle"/);
   assert.match(html, /name="beardStyle"/);
@@ -51,8 +51,7 @@ test('general step owns the main choices while later steps hold detailed options
   assert.match(generalPage, /Elf/);
   assert.match(generalPage, /Druid/);
   assert.match(generalPage, /Acolyte/);
-  assert.equal((generalPage.match(/<ul>/g) ?? []).length, 3);
-  assert.doesNotMatch(generalPage, /;/);
+  assert.doesNotMatch(generalPage, /alignment|<select/);
   assert.match(speciesPage, /name="lineage"/);
   assert.match(classPage, /name="classSkill0"/);
   assert.match(originPage, /name="backgroundEquipment"/);
@@ -134,4 +133,19 @@ test('Barbarian offers two melee weapon masteries', () => {
   assert.doesNotMatch(levelPage, /name="mastery2"/);
   assert.match(levelPage, /Greataxe/);
   assert.doesNotMatch(levelPage, /Longbow|Blowgun/);
+});
+
+test('species decisions precede the visual editor and have no size field', () => {
+  for (const [humanFeat, field] of [['Skilled', 'skilled2'], ['Magic Initiate', 'humanMagicSpell']]) {
+    const html = wizardMarkup({ ...view, ancestry: 'Human', humanFeat });
+    assert.doesNotMatch(html, /name="size"/);
+    assert.ok(html.includes('name="' + field + '"'));
+    assert.ok(html.indexOf('name="' + field + '"') < html.indexOf('class="designer"'));
+  }
+  const data = new FormData();
+  data.set('lineage', 'Wood Elf');
+  const html = wizardMarkup({ ...view, ancestry: 'Elf', data });
+  assert.match(html, /Automatic · Wood Elf/);
+  assert.match(html, /Speed 7 squares/);
+  assert.match(html, /Druidcraft/);
 });

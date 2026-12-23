@@ -142,12 +142,11 @@ export class OverworldRenderer {
     window.clearInterval(this.timer);
   }
 
-  async draw(canvas: HTMLCanvasElement, appearance: SpriteAppearance) {
-    this.stop();
+  private async prepare(canvas: HTMLCanvasElement, appearance: SpriteAppearance, direction: Direction) {
     const revision = this.revision;
     const context = canvas.getContext('2d');
     if (!context) return;
-    const strip = await this.walkStrip(appearance, this.direction).catch(error => {
+    const strip = await this.walkStrip(appearance, direction).catch(error => {
       if (revision !== this.revision) return;
       context.clearRect(0, 0, canvas.width, canvas.height);
       throw error;
@@ -155,13 +154,16 @@ export class OverworldRenderer {
     if (!strip || revision !== this.revision || !canvas.isConnected) return;
     const bands = bodyBands(appearance.species);
     context.imageSmoothingEnabled = false;
-    const paint = () => {
+    return (frame: number) => {
       context.clearRect(0, 0, canvas.width, canvas.height);
       for (const band of bands) {
-        context.drawImage(strip, this.frame * frameSize, band.sourceY, frameSize, band.rows,
+        context.drawImage(strip, frame * frameSize, band.sourceY, frameSize, band.rows,
           band.x, band.y, band.width, band.height);
       }
     };
+  }
+
+  private animate(paint: () => void) {
     paint();
     if (!this.paused) {
       this.timer = window.setInterval(() => {
@@ -169,7 +171,42 @@ export class OverworldRenderer {
         paint();
       }, stepMilliseconds);
     }
+  }
+
+  async draw(canvas: HTMLCanvasElement, appearance: SpriteAppearance) {
+    this.stop();
+    const paint = await this.prepare(canvas, appearance, this.direction);
+    if (!paint || !canvas.isConnected) return;
+    this.animate(() => paint(this.frame));
     return true;
+  }
+
+  // Grid members share one clock and the same sheet cache as the designer.
+  drawGallery(sprites: Map<HTMLCanvasElement, SpriteAppearance>, toggle: HTMLButtonElement, warning: HTMLElement) {
+    this.stop();
+    const painters: Array<(frame: number) => void> = [];
+    const play = () => {
+      window.clearInterval(this.timer);
+      toggle.textContent = this.paused ? 'Walk' : 'Pause';
+      this.animate(() => {
+        for (const paint of painters) paint(this.paused ? 0 : this.frame);
+      });
+    };
+    toggle.onclick = () => {
+      this.paused = !this.paused;
+      play();
+    };
+    play();
+    for (const [canvas, appearance] of sprites) {
+      this.prepare(canvas, appearance, 'down').then(paint => {
+        if (!paint || !canvas.isConnected) return;
+        // Frame zero is the standing pose, outside the eight walking frames.
+        const offset = Math.floor(Math.random() * stride);
+        const draw = (frame: number) => paint(frame === 0 ? 0 : nextStep(frame - 1 + offset));
+        painters.push(draw);
+        draw(this.paused ? 0 : this.frame);
+      }).catch(() => { warning.hidden = false; });
+    }
   }
 
   async walkStrip(appearance: SpriteAppearance, direction: Direction) {
