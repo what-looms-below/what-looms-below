@@ -96,6 +96,7 @@ function landscape(level: Level, angle: number, houses: HTMLImageElement, scener
   for (const npc of world.npcs) marker(ctx, project(npc, world.elevation(npc), angle), 10);
   if (world.tile(level.spawn.x, level.spawn.y)) {
     const spawn = project(level.spawn, world.elevation(level.spawn), angle);
+    ctx.save();
     ctx.translate(spawn.x, spawn.y);
     ctx.rotate(Math.PI / 4);
     ctx.fillStyle = '#80eaff';
@@ -103,6 +104,11 @@ function landscape(level: Level, angle: number, houses: HTMLImageElement, scener
     ctx.lineWidth = 2;
     ctx.fillRect(-7, -7, 14, 14);
     ctx.strokeRect(-7, -7, 14, 14);
+    ctx.restore();
+  }
+  for (const link of level.links ?? []) {
+    const p = project(link, world.elevation(link), angle);
+    marker(ctx, { x: p.x + 10, y: p.y - 5 }, 9, true);
   }
   return { buffer, left, top, faces, level, world, angle, ready: houses.complete && scenery.complete };
 }

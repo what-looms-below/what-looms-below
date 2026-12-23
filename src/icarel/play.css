@@ -17,7 +17,9 @@
 .rotation output { text-align: center; width: 6rem; }
 .pad { display: none; }
 .icarel .talk-prompt { position: absolute; transform: translate(-50%, -100%); background: #102323f5; border: 2px solid #ffe093; box-shadow: 0 3px 6px #0007; padding: .4rem .65rem; max-width: 90%; overflow-wrap: anywhere; }
-.talk-prompt kbd { padding: .15rem .4rem; border-radius: 3px; margin-right: .25rem; background: #ffe093; color: #172f30; }
+.icarel .travel { position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); background: #102323f5; border: 2px solid #78e2ce; color: #ffebc1; max-width: 90%; width: max-content; overflow-wrap: anywhere; box-shadow: 0 3px 8px #0007; }
+.travel kbd, .talk-prompt kbd { padding: .15rem .4rem; border-radius: 3px; margin-right: .25rem; background: #ffe093; color: #172f30; }
+.travel kbd { background: #87ebd4; }
 .talk-box { margin: auto auto 6vh; width: min(94vw, 640px); max-height: 88dvh; background: #142a29; border: 2px solid #dbbb80; box-shadow: inset 0 0 0 4px #213e39, 0 6px 24px #0008; border-radius: 8px; color: #fff1d2; padding: clamp(14px, 3vw, 24px); overflow-wrap: anywhere; }
 .talk-box::backdrop { background: #06161855; }
 .talk-box canvas { image-rendering: pixelated; width: clamp(80px, 20vw, 128px); float: left; margin: 0 1rem .7rem 0; }

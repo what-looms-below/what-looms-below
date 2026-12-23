@@ -1,6 +1,7 @@
+import { appendScenes, readProject, single, type Project } from './project.ts';
 import { editNpc } from './npc.ts';
 import { halfWidth, views, turn, type Point } from '../icarel/map.ts';
-import { blank, contains, example, validate, type Brush, type Direction, type Level, type Rect } from './level.ts';
+import { blank, contains, example, type Brush, type Direction, type Level, type Rect } from './level.ts';
 import { palette } from './palette.ts';
 import { resizeLevel } from './resize.ts';
 import { resizeHandle } from './resize-handle.ts';
@@ -24,14 +25,16 @@ const hints = {
   object: 'Click a tile to place scenery. Objects block movement around their base.',
   npc: 'Click a clear tile to add a character or a gold ! to edit their dialogue.',
   spawn: 'Click a clear tile to move the player’s starting point.',
-  erase: 'Click to remove an object, then a whole wall or the most recent area under it.',
+  link: 'Add a scene with + Scene, then choose a destination and click a clear tile. Click an existing link to replace it.',
+  erase: 'Click to remove a link, NPC or object, then a whole wall or the most recent area under it.',
 };
 let tool: keyof typeof hints = 'area';
-let level = example();
+let project = single(example());
+let level = project.scenes[0];
 const nav = navigation(canvas, () => { hovering = false; render(); });
 let cursor: Point = { x: 0, y: 0 };
 let anchor: Point | undefined;
-const undo: Level[] = [], redo: Level[] = [];
+const undo: Project[] = [], redo: Project[] = [];
 const { paint, pick } = board(canvas, render);
 const choices = palette(render);
 const positionHandle = resizeHandle(canvas, (size, dragged) => {
@@ -109,6 +112,8 @@ function render() {
   document.querySelector('#size')!.textContent = level.width + ' × ' + level.height + ' tiles';
   document.querySelector('output')!.textContent = anchor ? rect.width + ' × ' + rect.height
     : 'X ' + cursor.x + '   Y ' + cursor.y;
+  const link = level.links?.find(item => item.x === cursor.x && item.y === cursor.y);
+  if (link) document.querySelector('output')!.textContent += ' ↗ ' + project.scenes[link.to].name;
   button('undo').disabled = !undo.length;
   button('redo').disabled = !redo.length;
 }
@@ -125,9 +130,22 @@ button('to-start').onclick = () => pan({ x: 0, y: 0 });
 button('to-end').onclick = () => pan({ x: level.width, y: level.height });
 button('to-spawn').onclick = () => pan(level.spawn);
 
-function show(next: Level) {
+function show(next: Project) {
   hovering = false;
-  level = next;
+  project = next;
+  level = next.scenes[next.active];
+  const scenes = select('scene'), destination = select('destination');
+  const previous = destination.value;
+  scenes.replaceChildren();
+  destination.replaceChildren();
+  next.scenes.forEach((scene, index) => {
+    const title = (index + 1) + ' · ' + scene.name;
+    scenes.add(new Option(title, String(index)));
+    if (index !== next.active) destination.add(new Option(title, String(index)));
+  });
+  scenes.value = String(next.active);
+  destination.disabled = !destination.length;
+  if (previous && Number(previous) !== next.active && next.scenes[Number(previous)]) destination.value = previous;
   input('name').value = level.name;
   anchor = undefined;
   if (cursor.x >= level.width || cursor.y >= level.height) cursor = level.spawn;
@@ -139,10 +157,16 @@ function report(error: unknown) {
   status.textContent = error instanceof Error ? error.message : 'Unable to load level.';
 }
 
-function commit(next: Level) {
+function commit(scene: Level) {
+  const scenes = project.scenes.slice();
+  scenes[project.active] = scene;
+  commitProject({ ...project, scenes });
+}
+
+function commitProject(next: Project) {
   try {
-    validate(next);
-    undo.push(level);
+    readProject(next);
+    undo.push(project);
     if (undo.length > 100) undo.shift();
     redo.length = 0;
     show(next);
@@ -177,8 +201,22 @@ function apply() {
     case 'wall': next.walls.push(rect); break;
     case 'object': next.objects.push({ ...cursor, kind: choices.kind() }); break;
     case 'npc': return editNpc(next, cursor, commit);
+    case 'link': {
+      if (!select('destination').value) {
+        status.textContent = 'Add another scene first with + Scene.';
+        return;
+      }
+      next.links = next.links?.filter(link => link.x !== cursor.x || link.y !== cursor.y) ?? [];
+      next.links.push({ ...cursor, to: Number(select('destination').value) });
+      break;
+    }
     case 'spawn': next.spawn = { ...cursor }; break;
     case 'erase': {
+      const link = next.links?.findIndex(item => item.x === cursor.x && item.y === cursor.y) ?? -1;
+      if (link >= 0) {
+        next.links!.splice(link, 1);
+        break;
+      }
       const person = next.npcs?.findIndex(npc => npc.x === cursor.x && npc.y === cursor.y) ?? -1;
       if (person >= 0) {
         next.npcs!.splice(person, 1);
@@ -200,14 +238,18 @@ for (const item of tools) {
     tool = item.dataset.tool as keyof typeof hints;
     anchor = undefined;
     for (const other of tools) other.setAttribute('aria-pressed', String(other === item));
-    for (const id of ['area', 'ramp', 'object']) document.getElementById(id)!.hidden = tool !== id;
+    for (const id of ['area', 'ramp', 'object', 'link']) document.getElementById(id)!.hidden = tool !== id;
     document.querySelector('#hint')!.textContent = hints[tool];
     status.textContent = '';
     render();
   };
 }
 tools[0].click();
-show(level);
+show(project);
+select('scene').onchange = () => {
+  show({ ...project, active: Number(select('scene').value) });
+  pan(level.spawn);
+};
 
 function move(x: number, y: number) {
   cursor = { x: Math.max(0, Math.min(level.width - 1, Math.floor(x))),
@@ -271,15 +313,23 @@ input('name').onchange = () => {
   input('name').value = level.name;
   if (name !== level.name) commit({ ...level, name });
 };
-button('undo').onclick = () => { redo.push(level); show(undo.pop()!); };
-button('redo').onclick = () => { undo.push(level); show(redo.pop()!); };
-button('new').onclick = () => create.showModal();
+button('undo').onclick = () => { redo.push(project); show(undo.pop()!); };
+button('redo').onclick = () => { undo.push(project); show(redo.pop()!); };
+function openCreate(append: boolean) {
+  create.dataset.mode = append ? 'append' : 'new';
+  create.querySelector('h2')!.textContent = append ? 'Add scene' : 'New level';
+  create.querySelector('button.primary')!.textContent = append ? 'Add scene' : 'Create level';
+  input('title').value = append ? 'Scene ' + (project.scenes.length + 1) : 'Untitled';
+  create.showModal();
+}
+button('new').onclick = () => openCreate(false);
+button('add-scene').onclick = () => openCreate(true);
 button('cancel').onclick = () => create.close();
 create.querySelector('form')!.onsubmit = event => {
   event.preventDefault();
-  commit(blank(input('width').valueAsNumber, input('height').valueAsNumber, input('title').value.trim()));
-  cursor = level.spawn;
-  render();
+  const created = single(blank(input('width').valueAsNumber, input('height').valueAsNumber, input('title').value.trim()));
+  commitProject(create.dataset.mode === 'append' ? appendScenes(project, created) : created);
+  pan(level.spawn);
   create.close();
 };
 function resizeDraft() {
@@ -314,19 +364,23 @@ dimensions.querySelector('form')!.onsubmit = event => {
 };
 button('export').onclick = () => {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(level, null, 2)], { type: 'application/json' }));
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(project.scenes.length === 1 ? level : project, null, 2)], { type: 'application/json' }));
   link.download = (level.name.replace(/[^\p{L}\p{N}_-]+/gu, '-') || 'level') + '.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 button('import').onclick = () => input('file').click();
 input('file').onchange = async () => {
-  const file = input('file').files?.[0];
-  if (!file) return;
+  const files = Array.from(input('file').files ?? []);
+  if (!files.length) return;
   input('file').value = '';
   try {
-    if (file.size > 2_000_000) throw new Error('Choose a JSON file smaller than 2 MB.');
-    commit(validate(JSON.parse(await file.text())));
+    const imports = await Promise.all(files.map(async file => {
+      if (file.size > 2_000_000) throw new Error('Choose JSON files smaller than 2 MB each.');
+      return readProject(JSON.parse(await file.text()));
+    }));
+    commitProject(imports.reduce(appendScenes));
+    pan(level.spawn);
   } catch (error) { report(error); }
 };
 button('play').onclick = () => {
@@ -334,7 +388,7 @@ button('play').onclick = () => {
   frame.title = 'Level playtest';
   frame.src = '../?playtest';
   frame.onload = () => {
-    frame.contentWindow?.postMessage({ playtest: level }, location.origin);
+    frame.contentWindow?.postMessage({ playtest: project }, location.origin);
     frame.focus();
   };
   preview.append(frame);

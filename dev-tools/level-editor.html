@@ -14,12 +14,13 @@
       <h1>Level editor<span>.</span></h1>
       <button id="new">New level</button>
       <button id="import">Import JSON</button>
-      <input hidden id="file" type="file" accept=".json,application/json">
+      <input hidden id="file" type="file" multiple accept=".json,application/json">
       <button id="export">Export JSON</button>
       <button class="primary" id="play">▶ Playtest</button>
     </div>
     <div class="workspace">
       <aside>
+        <div class="pair"><label>Scene<select id="scene"></select></label><button id="add-scene">+ Scene</button></div>
         <label>Level name<input id="name" maxlength="80" required></label>
         <fieldset>
           <legend>Tools</legend>
@@ -30,9 +31,12 @@
             <button data-tool="object">Object</button>
             <button data-tool="npc">NPC</button>
             <button data-tool="spawn">Spawn</button>
+            <button data-tool="link">Link</button>
             <button data-tool="erase">Erase</button>
           </div>
         </fieldset>
+        <div id="link" hidden><label>Destination<select id="destination"></select></label>
+          <p>Links lead to the other scene’s spawn. Place a second link there to travel back.</p></div>
         <div id="area">
           <fieldset><legend>Surface</legend><div class="palette" id="surface"></div></fieldset>
           <label>Height<input type="number" min="0" max="4" value="0" id="z"></label>
@@ -88,7 +92,7 @@
           <svg width="100%" height="100%"><polygon/></svg>
           <span></span>
         </div>
-        <div class="bar legend"><span>◆ Spawn</span><span>▧ Hidden wall</span><span id="flat-key">2 Height · ↑ Uphill</span><span id="iso-key" hidden>Click the base of scenery to edit its tile</span></div>
+        <div class="bar legend"><span>◆ Spawn</span><span>↗ Scene link</span><span>▧ Hidden wall</span><span id="flat-key">2 Height · ↑ Uphill</span><span id="iso-key" hidden>Click the base of scenery to edit its tile</span></div>
       </section>
     </div>
     <footer>Arrow keys move · Space starts a rectangle · Enter applies · Esc cancels · Export JSON to save your work</footer>

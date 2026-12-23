@@ -8,7 +8,7 @@ Select **Explore Icarel** in the character creator or open `?icarel` on the game
 
 Use **ZQSD** or the **arrow keys** to move relative to the screen, **A / E** to rotate in quarter turns, and **G** to toggle the grid. Touch controls appear on small screens and touch devices. Hold two directions together to walk along a grid edge. The two stairways lead to the hall and the cottage. You can also walk out onto the pier. Combat is not implemented.
 
-At the cottage above the short stairs, approach Chief Gourd and press **E** or tap his name to talk. While a name is visible, use the on-screen clockwise button to rotate right. Choose a reply with Tab and Enter or click it. Escape closes the conversation. Accepting the job changes his greeting until you leave or reload Icarel. Clearing the crabs is not yet available.
+At the cottage above the short stairs, approach Chief Gourd and press **E** or tap his name to talk. While a name is visible, use the on-screen clockwise button to rotate right. Choose a reply with Tab and Enter or click it. Escape closes the conversation. After accepting, close the conversation and press **F** or tap **Coconut Storage** near the cottage to enter. The crabs scuttle around the coconut bins but cannot yet be cleared. Return to the turquoise arrow by the entrance and press **F** or tap **Icarel** to go back. The quest and greeting persist between scenes until you reload or leave the game.
 
 The canvas renderer projects a shared 3D terrain map and depth-sorts directional 2D sprites. The village sprite sheets in `public/icarel` were generated for this project from the Icarel concept art. The hero uses the same credited LPC assets as the character creator.
 
@@ -77,7 +77,9 @@ For an Icarel-style approach, paint a height-2 terrace and draw a three-tile-lon
 
 Select **NPC** and click a clear tile to create a character, or a gold **!** to edit one. Choose a name and appearance. Write the greeting in line 1 and use `{player}` for the player's name. Add lines and link replies with **Go to**. **End** closes the conversation, and lines without replies show Goodbye. **Next visit** changes the starting line for that NPC during play. **Disabled** leaves a reply visible but unavailable. Erase removes the NPC and its dialogue together.
 
-Export JSON before leaving the page. Import JSON restores the level for editing or playtesting. Version 1 stores the name, width, height, spawn, ordered areas, walls, objects and optional NPCs with dialogue. Positions use zero-based tile coordinates from the top left. Levels stay local and do not replace Icarel.
+Use **+ Scene** to add a map to the current project. Switch maps with **Scene**. Choose **Link**, pick a destination, and click a clear tile to place a turquoise arrow. Each link leads to the destination’s spawn. Add a link there for a return trip. **Erase** removes links. Playtest starts in the selected scene. Approach an arrow and press **F** or tap the destination to travel.
+
+Export JSON before leaving the page. A multi-scene project saves as version 2 with all scenes, links and the selected scene. Select several files together in **Import JSON** to combine existing maps into one project. Import JSON restores the level for editing or playtesting. Version 1 stores the name, width, height, spawn, ordered areas, walls, objects and optional NPCs with dialogue. Positions use zero-based tile coordinates from the top left. Levels stay local and do not replace Icarel.
 
 ## GitHub Pages
 

@@ -17,6 +17,11 @@ export function resizeLevel(level: Level, width: number, height: number) {
   const objects = level.objects.filter(object => contains(bounds, object));
   const next = { ...level, width, height, areas, walls, objects };
   const changes: string[] = [];
+  if (level.links) {
+    next.links = level.links.filter(link => contains(bounds, link));
+    const count = level.links.length - next.links.length;
+    if (count) changes.push('Scene links removed: ' + count);
+  }
   if (level.npcs) {
     next.npcs = level.npcs.filter(npc => contains(bounds, npc));
     const count = level.npcs.length - next.npcs.length;

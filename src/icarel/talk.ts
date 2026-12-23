@@ -45,5 +45,5 @@ export function talkBox(root: HTMLElement, player: string) {
     }
     show(script.line(npc));
   }
-  return { open, dialog };
+  return { open, dialog, storageUnlocked: script.storageUnlocked };
 }

@@ -34,7 +34,7 @@ export const chief: Npc = {
     { text: 'Ahoy, {player}! Have you got a moment? Crabs have taken over my coconut storeroom. Can you help me clear them out?',
       replies: [...offer, { label: 'How much does it pay?', next: 1 }] },
     { text: 'A dozen coconuts. I’ll even crack the first one open for you. Deal?', replies: offer },
-    { text: 'Thank you, {player}! Mind those pincers. Come see me when the storeroom’s clear.', replies: [] },
+    { text: 'Thank you, {player}! The door behind me is unlocked. Mind those pincers!', replies: [] },
     { text: 'How did it go, {player}? Have you cleared the crabs out of my coconut storeroom yet?',
       replies: [{ label: 'Yes', next: null, disabled: true }, { label: 'No', next: 5 }] },
     { text: 'Fair enough. Come back if you change your mind. I’ll keep the lid on the barrel until then.', replies: [] },
@@ -53,13 +53,13 @@ export function conversation(player: string) {
     if (reply.revisit !== undefined) greetings.set(npc, reply.revisit);
     if (reply.next !== null) return line(npc, reply.next);
   }
-  return { line, answer };
+  // Only accepting the job sets a new greeting for the village chief.
+  return { line, answer, storageUnlocked: () => greetings.has(chief) };
 }
 
-export function nearby(npcs: Npc[], player: Point, height: (point: Point) => number) {
-  let closest: Npc | undefined;
-  let range = 1.8;
-  for (const npc of npcs) {
+export function nearby<T extends Point>(targets: T[], player: Point, height: (point: Point) => number, range = 1.8) {
+  let closest: T | undefined;
+  for (const npc of targets) {
     const distance = Math.hypot(npc.x - player.x, npc.y - player.y);
     if (distance < range && Math.abs(height(npc) - height(player)) < 1) {
       closest = npc;

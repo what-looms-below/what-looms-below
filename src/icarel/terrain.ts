@@ -182,7 +182,8 @@ export function drawLevel(ctx: Context, world: World, angle: number, grid: boole
   }
 }
 
-export function paintTerrain(angle: number, grid: boolean, world?: World, focus?: Point) {
+export function paintTerrain(angle: number, grid: boolean, world?: World, focus?: Point,
+    interior?: (ctx: Context, angle: number, grid: boolean) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = origin * 2;
   const ctx = canvas.getContext('2d')!;
@@ -194,7 +195,8 @@ export function paintTerrain(angle: number, grid: boolean, world?: World, focus?
     // Center custom maps in the terrain buffer at every rotation.
     const center = focus ?? project({ x: (world.width - 1) / 2, y: (world.height - 1) / 2 }, 0, angle);
     ctx.translate(-center.x, -center.y);
-    drawLevel(ctx, world, angle, grid, undefined, center);
+    if (interior) interior(ctx, angle, grid);
+    else drawLevel(ctx, world, angle, grid, undefined, center);
     return { canvas, breakers, ocean: water.canvas };
   }
   for (let x = -17; x <= 17; x++) {

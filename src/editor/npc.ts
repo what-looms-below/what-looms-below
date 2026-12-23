@@ -106,11 +106,11 @@ export function editNpc(level: Level, point: Point, save: (level: Level) => void
   dialog.showModal();
 }
 
-export function marker(ctx: CanvasRenderingContext2D, point: Point, radius: number) {
+export function marker(ctx: CanvasRenderingContext2D, point: Point, radius: number, link = false) {
   ctx.save();
   ctx.translate(point.x, point.y);
-  ctx.fillStyle = '#52294a';
-  ctx.strokeStyle = '#ffdb77';
+  ctx.fillStyle = link ? '#14385a' : '#52294a';
+  ctx.strokeStyle = link ? '#84fff4' : '#ffdb77';
   ctx.lineWidth = radius / 5;
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
@@ -120,6 +120,6 @@ export function marker(ctx: CanvasRenderingContext2D, point: Point, radius: numb
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = 'bold ' + radius * 1.65 + 'px sans-serif';
-  ctx.fillText('!', 0, 0);
+  ctx.fillText(link ? '↗' : '!', 0, 0);
   ctx.restore();
 }

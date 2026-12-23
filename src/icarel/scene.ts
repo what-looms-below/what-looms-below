@@ -1,6 +1,7 @@
 import { npcArt } from './npc-art';
 import type { Npc } from './dialogue';
-import type { World } from '../editor/level';
+import type { Location } from './locations';
+import { drawBin, drawFloor, swarm } from './storage-art';
 import { OverworldRenderer } from '../overworld';
 import type { SpriteAppearance } from '../sprite';
 import { bodyBands, directions, frameSize, previewHeight, type Direction } from '../walk';
@@ -64,7 +65,7 @@ export function drawSprite(ctx: CanvasRenderingContext2D, item: ReturnType<typeo
   ctx.restore();
 }
 
-export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance, npcs: Npc[], custom?: World) {
+export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance, initial: Location) {
   const ctx = canvas.getContext('2d')!;
   const renderer = new OverworldRenderer();
   const [houses, objects, strips] = await Promise.all([
@@ -72,16 +73,23 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
     Promise.all(directions.map(direction => renderer.walkStrip(appearance, direction))),
   ]);
   const art = new Map<Npc['look'], Awaited<ReturnType<typeof npcArt>>>();
-  for (const look of new Set(npcs.map(npc => npc.look))) art.set(look, await npcArt(renderer, look));
   const bands = bodyBands(appearance.species);
-  const world = custom?.objects ?? [...props, ...vegetation()];
-  const heightAt = custom?.elevation ?? elevation;
+  let place = initial;
+  async function enter(next: Location) {
+    for (const { look } of next.npcs) {
+      if (!art.has(look)) art.set(look, await npcArt(renderer, look));
+    }
+    place = next;
+    scene = undefined;
+  }
   let angle = 0;
   let grid = false;
   function landscape(focus: Point) {
-    const { canvas: terrain, breakers, ocean } = paintTerrain(angle, grid, custom, focus);
+    const custom = place.world;
+    const world = custom?.objects ?? [...props, ...vegetation()];
+    const { canvas: terrain, breakers, ocean } = paintTerrain(angle, grid, custom, focus, place.indoor ? drawFloor : undefined);
     const ground = terrain.getContext('2d')!;
-    const items = world.map(prop => sprite(prop, angle, houses, objects, heightAt)).sort((a, b) => a.depth - b.depth);
+    const items = world.map(prop => sprite(prop, angle, houses, objects, place.height)).sort((a, b) => a.depth - b.depth);
     ground.fillStyle = '#45155242';
     for (const item of items) {
       if (item.behindDock) continue;
@@ -94,13 +102,16 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
     return { terrain, breakers, ocean, water, items, focus, distantBoat: items.find(item => item.behindDock) };
   }
   let scene: ReturnType<typeof landscape> | undefined;
+  await enter(initial);
   return {
+    enter,
     setView(rotation: number, showGrid: boolean) {
       angle = rotation;
       grid = showGrid;
       scene = undefined;
     },
     draw(player: Point, direction: Direction, frame: number, time: number, active?: Npc) {
+      const { world: custom, height: heightAt, npcs } = place;
       const hero = project(player, heightAt(player), angle);
       const center = project(custom ? { x: (custom.width - 1) / 2, y: (custom.height - 1) / 2 } : { x: 8, y: 7 }, 0, angle);
       // Keep the square framed until the hero approaches a screen edge.
@@ -115,13 +126,33 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       }
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(1, 0, 0, 1, dx, dy);
-      if (scene.water) {
+      if (place.indoor) {
+        ctx.fillStyle = '#171422';
+        ctx.fillRect(-dx, -dy, canvas.width, canvas.height);
+      } else if (scene.water) {
         ctx.fillStyle = scene.water;
         ctx.fillRect(-dx, -dy, canvas.width, canvas.height);
       } else drawOcean(ctx, scene.ocean, -dy, time);
       drawFoam(ctx, scene.breakers, time);
       if (scene.distantBoat) drawSprite(ctx, scene.distantBoat, time);
       ctx.drawImage(scene.terrain, scene.focus.x - origin, scene.focus.y - origin);
+      for (const link of place.links) {
+        if (!custom) continue;
+        const p = project(link, heightAt(link), angle);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(1, .5);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#134543';
+        ctx.strokeStyle = '#87ffdc';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-16, -16, 32, 32);
+        ctx.strokeRect(-16, -16, 32, 32);
+        ctx.restore();
+        ctx.fillStyle = '#a6ffe4';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText('↗', p.x - 7, p.y + 5);
+      }
       const x = Math.round(hero.x), y = Math.round(hero.y);
       function drawHero() {
         ctx.fillStyle = '#532e4777';
@@ -149,6 +180,7 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
             left - frameSize / 2, feet - previewHeight + 5);
         } });
       }
+      if (place.indoor) actors.push(...swarm(ctx, angle, time));
       actors.sort((a, b) => a.depth - b.depth);
       let index = 0;
       for (const item of scene.items) {
@@ -157,8 +189,13 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
         if (item.x + dx < -width / 2 || item.x + dx > canvas.width + width / 2 ||
             bottom + dy < 0 || bottom + dy > canvas.height + width) continue;
         while (index < actors.length && actors[index].depth < item.depth) actors[index++].draw();
-        drawSprite(ctx, item, time, actors.some(actor => actor.depth < item.depth &&
-          Math.abs(actor.x - item.x) < width * .44 && bottom > actor.y - 46 && bottom - width < actor.y));
+        // Crabs can hide behind bins. Only fade bins for the hero.
+        const fade = place.indoor
+          ? hero.depth < item.depth && Math.abs(hero.x - item.x) < 34 && item.y - 36 < hero.y
+          : actors.some(actor => actor.depth < item.depth &&
+          Math.abs(actor.x - item.x) < width * .44 && bottom > actor.y - 46 && bottom - width < actor.y);
+        if (place.indoor) drawBin(ctx, item, fade);
+        else drawSprite(ctx, item, time, fade);
       }
       while (index < actors.length) actors[index++].draw();
       return prompt;

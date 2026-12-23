@@ -67,4 +67,5 @@ export function overview(ctx: CanvasRenderingContext2D, level: Level, camera: Ca
   ctx.fillRect(-4, -4, 8, 8);
   ctx.strokeRect(-4, -4, 8, 8);
   ctx.restore();
+  for (const link of level.links ?? []) marker(ctx, projectTile(camera, link), 6, true);
 }

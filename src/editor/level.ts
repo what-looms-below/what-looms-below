@@ -19,7 +19,9 @@ export type Area = Rect & (
   { surface: Surface; z: number } |
   { surface: 'stairs'; low: number; high: number; uphill: Direction }
 );
+export interface SceneLink extends Point { to: number }
 export interface Level {
+  links?: SceneLink[];
   version: 1;
   name: string;
   width: number;
@@ -191,6 +193,15 @@ export function validate(value: unknown): Level {
     requireValid(!occupied.has(index) && !world.obstructed(npc), 'Place NPCs on separate, clear tiles.');
     occupied.add(index);
     validateDialogue(npc);
+  }
+  requireValid(level.links === undefined || (Array.isArray(level.links) && level.links.length <= 1024),
+    'Expected up to 1024 scene links.');
+  for (const link of level.links ?? []) {
+    checkPoint(link);
+    const index = link.y * width + link.x;
+    requireValid(Number.isSafeInteger(link.to) && link.to >= 0, 'Invalid scene destination.');
+    requireValid(!occupied.has(index) && !world.blocked(link), 'Place scene links on separate, clear tiles.');
+    occupied.add(index);
   }
   requireValid(!world.blocked(level.spawn), 'Keep the spawn clear of walls and objects. Move it first.');
   return level;

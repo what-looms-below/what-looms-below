@@ -123,6 +123,7 @@ export function board(canvas: HTMLCanvasElement, refresh: () => void) {
         ctx.restore();
       }
     }
+    for (const link of level.links ?? []) marker(ctx, { x: (link.x + .7) * unit, y: (link.y + .3) * unit }, 16, true);
     const box = [cursor.x * unit + 3, cursor.y * unit + 3, cursor.width * unit - 6, cursor.height * unit - 6] as const;
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#112925';
