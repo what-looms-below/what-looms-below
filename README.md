@@ -8,6 +8,8 @@ Select **Explore Icarel** in the character creator or open `?icarel` on the game
 
 Use **ZQSD** or the **arrow keys** to move relative to the screen, **A / E** to rotate in quarter turns, and **G** to toggle the grid. Touch controls appear on small screens and touch devices. Hold two directions together to walk along a grid edge. The two stairways lead to the hall and the cottage. You can also walk out onto the pier. Combat is not implemented.
 
+At the cottage above the short stairs, approach Chief Gourd and press **E** or tap his name to talk. While a name is visible, use the on-screen clockwise button to rotate right. Choose a reply with Tab and Enter or click it. Escape closes the conversation. Accepting the job changes his greeting until you leave or reload Icarel. Clearing the crabs is not yet available.
+
 The canvas renderer projects a shared 3D terrain map and depth-sorts directional 2D sprites. The village sprite sheets in `public/icarel` were generated for this project from the Icarel concept art. The hero uses the same credited LPC assets as the character creator.
 
 Trees sway and waves move while the village is visible. Enable reduced motion on your device to stop these animations.
@@ -73,7 +75,9 @@ Drag the gold corner arrow to resize the map. The outline shows the proposed dim
 
 For an Icarel-style approach, paint a height-2 terrace and draw a three-tile-long ramp on the adjacent sand. Set the ends to 0 and 2 and point uphill toward the terrace. Place scenery and click a clear tile with Spawn. **Playtest** uses the game camera and movement controls, with hidden walls active but invisible.
 
-Export JSON before leaving the page. Import JSON restores the level for editing or playtesting. Version 1 stores the name, width, height, spawn, ordered areas, walls and objects. Positions use zero-based tile coordinates from the top left. Levels stay local and do not replace Icarel.
+Select **NPC** and click a clear tile to create a character, or a gold **!** to edit one. Choose a name and appearance. Write the greeting in line 1 and use `{player}` for the player's name. Add lines and link replies with **Go to**. **End** closes the conversation, and lines without replies show Goodbye. **Next visit** changes the starting line for that NPC during play. **Disabled** leaves a reply visible but unavailable. Erase removes the NPC and its dialogue together.
+
+Export JSON before leaving the page. Import JSON restores the level for editing or playtesting. Version 1 stores the name, width, height, spawn, ordered areas, walls, objects and optional NPCs with dialogue. Positions use zero-based tile coordinates from the top left. Levels stay local and do not replace Icarel.
 
 ## GitHub Pages
 

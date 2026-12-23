@@ -1,3 +1,4 @@
+import { looks, type Npc } from '../icarel/dialogue.ts';
 import { props, type Point, type Prop, type Kind } from '../icarel/map.ts';
 
 export const maxSize = 500;
@@ -24,6 +25,7 @@ export interface Level {
   width: number;
   height: number;
   spawn: Point;
+  npcs?: Npc[];
   areas: Area[];
   walls: Rect[];
   objects: (Point & { kind: ObjectKind })[];
@@ -98,17 +100,21 @@ export function compile(level: Level) {
     const { width, radius } = props.find(prop => prop.kind === object.kind)!;
     return { ...object, width, radius };
   });
-  function blocked(point: Point) {
+  function obstructed(point: Point) {
     const rounded = { x: Math.round(point.x), y: Math.round(point.y) };
     return level.walls.some(wall => contains(wall, rounded)) ||
       objects.some(prop => Math.abs(prop.x - point.x) < prop.radius + .18 &&
         Math.abs(prop.y - point.y) < prop.radius + .18);
   }
+  const npcs = level.npcs ?? [];
+  function blocked(point: Point) {
+    return obstructed(point) || npcs.some(npc => Math.hypot(npc.x - point.x, npc.y - point.y) < .75);
+  }
   function allowed(from: Point, to: Point) {
     const z = elevation(to);
     return z >= 0 && Math.abs(z - elevation(from)) <= .12 && !blocked(to);
   }
-  return { width, height, tile, elevation, objects, blocked, allowed };
+  return { width, height, tile, elevation, objects, npcs, obstructed, blocked, allowed };
 }
 export type World = ReturnType<typeof compile>;
 
@@ -118,6 +124,22 @@ function requireValid(condition: unknown, message: string): asserts condition {
 
 function integer(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function validateDialogue(npc: Npc) {
+  const filled = (text: unknown) => typeof text === 'string' && text.trim();
+  requireValid(filled(npc.name) && typeof npc.look === 'string' && Object.hasOwn(looks, npc.look),
+    'Choose a name and appearance.');
+  requireValid(Array.isArray(npc.lines) && npc.lines.length, 'Add a greeting.');
+  const valid = (index: unknown) => integer(index, 0, npc.lines.length - 1);
+  for (const line of npc.lines) {
+    requireValid(filled(line?.text) && Array.isArray(line.replies), 'Enter dialogue for each line.');
+    for (const reply of line.replies) {
+      requireValid(filled(reply?.label) && (reply.next === null || valid(reply.next)) &&
+        (reply.revisit === undefined || valid(reply.revisit)) &&
+        (reply.disabled === undefined || typeof reply.disabled === 'boolean'), 'Invalid reply or destination.');
+    }
+  }
 }
 
 // Validate edits and JSON at the same boundary, before allocating the tile grid.
@@ -160,6 +182,16 @@ export function validate(value: unknown): Level {
     requireValid(!occupied.has(index), 'There is already an object here.');
     occupied.add(index);
   }
-  requireValid(!compile(level).blocked(level.spawn), 'Keep the spawn clear of walls and objects. Move it first.');
+  requireValid(level.npcs === undefined || (Array.isArray(level.npcs) && level.npcs.length <= 1024),
+    'Expected up to 1024 NPCs.');
+  const world = compile(level);
+  for (const npc of world.npcs) {
+    checkPoint(npc);
+    const index = npc.y * width + npc.x;
+    requireValid(!occupied.has(index) && !world.obstructed(npc), 'Place NPCs on separate, clear tiles.');
+    occupied.add(index);
+    validateDialogue(npc);
+  }
+  requireValid(!world.blocked(level.spawn), 'Keep the spawn clear of walls and objects. Move it first.');
   return level;
 }

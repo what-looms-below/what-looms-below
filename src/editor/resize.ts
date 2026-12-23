@@ -17,6 +17,11 @@ export function resizeLevel(level: Level, width: number, height: number) {
   const objects = level.objects.filter(object => contains(bounds, object));
   const next = { ...level, width, height, areas, walls, objects };
   const changes: string[] = [];
+  if (level.npcs) {
+    next.npcs = level.npcs.filter(npc => contains(bounds, npc));
+    const count = level.npcs.length - next.npcs.length;
+    if (count) changes.push('NPCs removed: ' + count);
+  }
   const removed = level.objects.length - objects.length;
   if (removed) changes.push('Objects removed: ' + removed);
   const lost = level.areas.length - areas.length + level.walls.length - walls.length;

@@ -1,3 +1,4 @@
+import { marker } from './npc.ts';
 import { isometricBoard } from './isometric.ts';
 import { projectTile, unproject, useOverview, visibleBounds, type Camera } from './camera.ts';
 import { intersection, local, visibleLevel } from './viewport.ts';
@@ -109,6 +110,7 @@ export function board(canvas: HTMLCanvasElement, refresh: () => void) {
           }
           ctx.stroke();
         }
+        if (world.npcs.some(npc => npc.x === x && npc.y === y)) marker(ctx, { x: 32, y: 32 }, 19);
         if (level.spawn.x === x && level.spawn.y === y) {
           ctx.translate(32, 32);
           ctx.rotate(Math.PI / 4);

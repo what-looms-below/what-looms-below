@@ -1,3 +1,4 @@
+import { marker } from './npc.ts';
 import { projectTile, type Camera } from './camera.ts';
 import { type Brush, type Level, type Rect } from './level.ts';
 import { icons } from './palette.ts';
@@ -53,6 +54,7 @@ export function overview(ctx: CanvasRenderingContext2D, level: Level, camera: Ca
     if (side) ctx.drawImage(image, index % columns * side, Math.floor(index / columns) * side,
       side, side, p.x - size / 2, p.y - size * .65, size, size);
   }
+  for (const npc of level.npcs ?? []) marker(ctx, projectTile(camera, npc), 6);
   level.objects.forEach(object);
   if (brush && 'kind' in brush) object({ ...cursor, kind: brush.kind });
   const p = projectTile(camera, level.spawn);

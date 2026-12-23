@@ -10,6 +10,16 @@ button:disabled { opacity: .45; cursor: default; }
 .workspace { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 1rem; }
 aside, main section, dialog { background: #182725; border: 1px solid #405249; border-radius: 6px; padding: 1.2rem; margin-bottom: 1rem; color: inherit; }
 dialog { margin: auto; }
+.npc-editor { width: min(94vw, 780px); max-height: 90dvh; }
+.npc-editor textarea { width: 100%; padding: .6rem; font: 1rem system-ui; color: inherit; background: #101d1c; }
+.npc-editor fieldset { min-width: 0; border: 1px solid #50665d; padding: 1rem; }
+.npc-editor legend { color: #ffda84; padding: 0 .4rem; }
+.npc-editor .reply { margin-bottom: .85rem; align-items: end; }
+.npc-editor .reply label:first-child { flex: 2; }
+.npc-editor input[type=checkbox] { width: 22px; accent-color: #dfc087; }
+.npc-editor footer { position: sticky; bottom: -1.2rem; background: #182725; padding: 1rem 0; }
+.npc-editor footer button:first-child { margin-right: auto; }
+.npc-editor output { width: 100%; color: #ffc397; }
 dialog::backdrop { background: #020909cf; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
 .tools button { padding: .65rem .2rem; }

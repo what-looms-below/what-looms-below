@@ -1,3 +1,5 @@
+import { npcArt } from './npc-art';
+import type { Npc } from './dialogue';
 import type { World } from '../editor/level';
 import { OverworldRenderer } from '../overworld';
 import type { SpriteAppearance } from '../sprite';
@@ -62,13 +64,15 @@ export function drawSprite(ctx: CanvasRenderingContext2D, item: ReturnType<typeo
   ctx.restore();
 }
 
-export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance, custom?: World) {
+export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance, npcs: Npc[], custom?: World) {
   const ctx = canvas.getContext('2d')!;
   const renderer = new OverworldRenderer();
   const [houses, objects, strips] = await Promise.all([
     image('houses'), image('scenery'),
     Promise.all(directions.map(direction => renderer.walkStrip(appearance, direction))),
   ]);
+  const art = new Map<Npc['look'], Awaited<ReturnType<typeof npcArt>>>();
+  for (const look of new Set(npcs.map(npc => npc.look))) art.set(look, await npcArt(renderer, look));
   const bands = bodyBands(appearance.species);
   const world = custom?.objects ?? [...props, ...vegetation()];
   const heightAt = custom?.elevation ?? elevation;
@@ -96,7 +100,7 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       grid = showGrid;
       scene = undefined;
     },
-    draw(player: Point, direction: Direction, frame: number, time: number) {
+    draw(player: Point, direction: Direction, frame: number, time: number, active?: Npc) {
       const hero = project(player, heightAt(player), angle);
       const center = project(custom ? { x: (custom.width - 1) / 2, y: (custom.height - 1) / 2 } : { x: 8, y: 7 }, 0, angle);
       // Keep the square framed until the hero approaches a screen edge.
@@ -129,20 +133,35 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
             x - frameSize / 2 + band.x, y - previewHeight + 5 + band.y, band.width, band.height);
         }
       }
-      let drawn = false;
+      let prompt: Point | undefined;
+      const actors = [{ ...hero, draw: drawHero }];
+      for (const npc of npcs) {
+        const point = project(npc, heightAt(npc), angle);
+        const left = Math.round(point.x), feet = Math.round(point.y);
+        if (npc === active) prompt = { x: left + dx, y: feet + dy - 50 };
+        const images = art.get(npc.look)!;
+        actors.push({ ...point, draw() {
+          ctx.fillStyle = '#532e4777';
+          ctx.beginPath();
+          ctx.ellipse(left, feet, 15, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(npc === active ? images.outlined : images.body,
+            left - frameSize / 2, feet - previewHeight + 5);
+        } });
+      }
+      actors.sort((a, b) => a.depth - b.depth);
+      let index = 0;
       for (const item of scene.items) {
         if (item.behindDock) continue;
         const { width, bottom } = item;
         if (item.x + dx < -width / 2 || item.x + dx > canvas.width + width / 2 ||
             bottom + dy < 0 || bottom + dy > canvas.height + width) continue;
-        if (!drawn && item.depth > hero.depth) {
-          drawHero();
-          drawn = true;
-        }
-        // Fade only foreground sprites that overlap the player's silhouette.
-        drawSprite(ctx, item, time, drawn && Math.abs(x - item.x) < width * .44 && bottom > y - 46 && bottom - width < y);
+        while (index < actors.length && actors[index].depth < item.depth) actors[index++].draw();
+        drawSprite(ctx, item, time, actors.some(actor => actor.depth < item.depth &&
+          Math.abs(actor.x - item.x) < width * .44 && bottom > actor.y - 46 && bottom - width < actor.y));
       }
-      if (!drawn) drawHero();
+      while (index < actors.length) actors[index++].draw();
+      return prompt;
     },
   };
 }

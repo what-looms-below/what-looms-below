@@ -1,3 +1,4 @@
+import { editNpc } from './npc.ts';
 import { halfWidth, views, turn, type Point } from '../icarel/map.ts';
 import { blank, contains, example, validate, type Brush, type Direction, type Level, type Rect } from './level.ts';
 import { palette } from './palette.ts';
@@ -21,6 +22,7 @@ const hints = {
   ramp: 'Drag between two landings. Match their heights and point uphill. Allow one tile per height step.',
   wall: 'Drag to block a rectangle. Stripes are visible only in the editor.',
   object: 'Click a tile to place scenery. Objects block movement around their base.',
+  npc: 'Click a clear tile to add a character or a gold ! to edit their dialogue.',
   spawn: 'Click a clear tile to move the player’s starting point.',
   erase: 'Click to remove an object, then a whole wall or the most recent area under it.',
 };
@@ -67,7 +69,7 @@ button('left').onclick = () => changeView(true, -1);
 button('right').onclick = () => changeView(true, 1);
 window.addEventListener('keydown', event => {
   if (!isometric || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
-      create.open || preview.open || dimensions.open || (event.target instanceof Element && event.target.matches('input, select'))) return;
+      document.querySelector('dialog[open]') || (event.target instanceof Element && event.target.matches('input, select'))) return;
   const key = event.key.toLowerCase();
   if (key === 'a' || key === 'e') changeView(true, key === 'a' ? -1 : 1);
 });
@@ -174,8 +176,14 @@ function apply() {
       break;
     case 'wall': next.walls.push(rect); break;
     case 'object': next.objects.push({ ...cursor, kind: choices.kind() }); break;
+    case 'npc': return editNpc(next, cursor, commit);
     case 'spawn': next.spawn = { ...cursor }; break;
     case 'erase': {
+      const person = next.npcs?.findIndex(npc => npc.x === cursor.x && npc.y === cursor.y) ?? -1;
+      if (person >= 0) {
+        next.npcs!.splice(person, 1);
+        break;
+      }
       const index = next.objects.findIndex(item => item.x === cursor.x && item.y === cursor.y);
       if (index >= 0) next.objects.splice(index, 1);
       else if (!removeLast(next.walls) && !removeLast(next.areas)) return;

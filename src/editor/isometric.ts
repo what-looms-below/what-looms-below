@@ -1,3 +1,4 @@
+import { marker } from './npc.ts';
 import { halfHeight, halfWidth, project, props, rise, type Point } from '../icarel/map.ts';
 import { sprite, drawSprite } from '../icarel/scene.ts';
 import { drawLevel, ground } from '../icarel/terrain.ts';
@@ -92,6 +93,7 @@ function landscape(level: Level, angle: number, houses: HTMLImageElement, scener
     ctx.stroke();
     ctx.restore();
   }
+  for (const npc of world.npcs) marker(ctx, project(npc, world.elevation(npc), angle), 10);
   if (world.tile(level.spawn.x, level.spawn.y)) {
     const spawn = project(level.spawn, world.elevation(level.spawn), angle);
     ctx.translate(spawn.x, spawn.y);

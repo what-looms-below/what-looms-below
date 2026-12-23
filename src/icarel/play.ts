@@ -1,7 +1,9 @@
 import { compile, type Level } from '../editor/level';
 import type { SpriteAppearance } from '../sprite';
 import { stride, type Direction } from '../walk';
-import { movement, project, start, views, walk } from './map';
+import { talkBox } from './talk';
+import { chief, nearby, type Npc } from './dialogue';
+import { allowed, elevation, movement, project, start, views, walk } from './map';
 import { createScene } from './scene';
 import { bindMusic } from './music';
 import './play.css';
@@ -17,7 +19,8 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
       <div class="traveler-controls"><span id="traveler"></span><button id="music">Play music</button></div>
     </div>
     <div class="viewport">
-      <canvas aria-label="Icarel market square. Walk with ZQSD or arrows. Rotate with A or E."></canvas>
+      <canvas aria-label="Icarel market square. Walk with ZQSD or arrows. Rotate with A or E. Press E near a character to talk."></canvas>
+      <button class="talk-prompt" hidden><kbd>E</kbd> <strong></strong></button>
       <p role="status">Loading Icarel…</p>
       <a class="music-credit" href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">Original music by Marllon Silva (xDeviruchi)</a>
     </div>
@@ -47,12 +50,15 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
     root.querySelector('a')!.textContent = 'Playtest';
     root.querySelector('#music')!.remove();
     root.querySelector('.music-credit')!.remove();
-    canvas.setAttribute('aria-label', 'Playtest. Walk with arrows. Rotate with A or E.');
+    canvas.setAttribute('aria-label', 'Playtest. Walk with arrows. Rotate with A or E. Press E near a character to talk.');
     status.textContent = 'Loading level…';
   }
   const startMusic = level ? () => {} : bindMusic(root.querySelector<HTMLButtonElement>('#music')!);
   canvas.addEventListener('click', startMusic);
-  const loaded = await createScene(canvas, appearance, world).catch(error => {
+  const npcs = world?.npcs ?? [chief];
+  const canMove = world?.allowed ?? ((from, to) => allowed(from, to) &&
+    Math.hypot(to.x - chief.x, to.y - chief.y) >= .75);
+  const loaded = await createScene(canvas, appearance, npcs, world).catch(error => {
     console.error(error);
     status.textContent = 'Could not load the village or hero artwork. Reload to try again.';
   });
@@ -66,12 +72,34 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
   let elapsed = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const keys = new Map<string, string>();
+  const talk = talkBox(root.querySelector('.icarel')!, name);
+  const prompt = root.querySelector<HTMLButtonElement>('.talk-prompt')!;
+  const rotate = root.querySelector('#next-view')!;
+  let active: Npc | undefined;
+  prompt.onclick = () => {
+    if (!active || talk.dialog.open) return;
+    keys.clear();
+    talk.open(active);
+  };
   const draw = () => {
     const look = project(facing, 0, angle);
     const direction: Direction = Math.abs(look.x) > Math.abs(look.y) ?
       (look.x > 0 ? 'right' : 'left') : (look.y > 0 ? 'down' : 'up');
     const frame = elapsed && !reduced.matches ? 1 + Math.floor(elapsed * 10) % stride : 0;
-    scene.draw(position, direction, frame, reduced.matches ? 0 : performance.now() / 1000);
+    const target = nearby(npcs, position, world?.elevation ?? elevation);
+    if (target !== active) {
+      active = target;
+      prompt.hidden = !active;
+      prompt.querySelector('strong')!.textContent = active?.name ?? '';
+      rotate.textContent = active ? '↷' : 'E ↷';
+    }
+    const point = scene.draw(position, direction, frame, reduced.matches ? 0 : performance.now() / 1000, active);
+    if (point) {
+      const margin = prompt.offsetWidth / 2;
+      const left = point.x * canvas.clientWidth / canvas.width;
+      prompt.style.left = Math.max(margin, Math.min(canvas.clientWidth - margin, left)) + 'px';
+      prompt.style.top = Math.max(prompt.offsetHeight, point.y * canvas.clientHeight / canvas.height) + 'px';
+    }
   };
   new ResizeObserver(() => {
     const scale = Math.max(1, Math.min(canvas.clientWidth / 660, canvas.clientHeight / 400));
@@ -116,7 +144,7 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
     const y = Number(held.has('s')) - Number(held.has('z'));
     if (x || y) {
       facing = movement(x, y, angle);
-      const next = walk(position, facing, dt * 3.8, world?.allowed);
+      const next = walk(position, facing, dt * 3.8, canMove);
       elapsed = next.x === position.x && next.y === position.y ? 0 : elapsed + dt;
       position = next;
     } else elapsed = 0;
@@ -134,9 +162,12 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
     }
   }
   window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (talk.dialog.open || event.ctrlKey || event.altKey || event.metaKey) return;
     const key = event.key.toLowerCase();
-    if (bindings[key]) {
+    if (key === 'e' && active && !event.repeat) {
+      event.preventDefault();
+      prompt.click();
+    } else if (bindings[key]) {
       event.preventDefault();
       press(event.code, bindings[key]);
     } else if (!event.repeat && ['a', 'e', 'g'].includes(key)) {

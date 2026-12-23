@@ -16,6 +16,17 @@
 .icarel button:hover, .icarel button:active, .icarel button[aria-pressed=true] { background: #edc680; color: #172f30; }
 .rotation output { text-align: center; width: 6rem; }
 .pad { display: none; }
+.icarel .talk-prompt { position: absolute; transform: translate(-50%, -100%); background: #102323f5; border: 2px solid #ffe093; box-shadow: 0 3px 6px #0007; padding: .4rem .65rem; max-width: 90%; overflow-wrap: anywhere; }
+.talk-prompt kbd { padding: .15rem .4rem; border-radius: 3px; margin-right: .25rem; background: #ffe093; color: #172f30; }
+.talk-box { margin: auto auto 6vh; width: min(94vw, 640px); max-height: 88dvh; background: #142a29; border: 2px solid #dbbb80; box-shadow: inset 0 0 0 4px #213e39, 0 6px 24px #0008; border-radius: 8px; color: #fff1d2; padding: clamp(14px, 3vw, 24px); overflow-wrap: anywhere; }
+.talk-box::backdrop { background: #06161855; }
+.talk-box canvas { image-rendering: pixelated; width: clamp(80px, 20vw, 128px); float: left; margin: 0 1rem .7rem 0; }
+.talk-box h2 { color: #ffda84; margin: 0; }
+.talk-box p { line-height: 1.45; margin: .5rem 0; white-space: pre-wrap; }
+.talk-box div { clear: both; display: flex; flex-wrap: wrap; gap: .55rem; padding-top: .75rem; border-top: 1px solid #857352; }
+.icarel .talk-box > button { float: right; background: transparent; border: none; font-size: 1.4rem; padding: 0; width: 42px; }
+.talk-box div button { flex: auto; }
+.icarel .talk-box button:disabled { background: #283535; color: #929e99; border-color: #59635f; cursor: default; }
 @media (pointer: coarse), (max-width: 720px) {
   .walk-help, .icarel small { display: none; }
   .pad { display: grid; grid-template-columns: repeat(3, 42px); gap: 2px; }

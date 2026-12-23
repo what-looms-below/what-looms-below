@@ -64,7 +64,7 @@ export function elevation({ x, y }: Point) {
   return x >= 7.5 ? 8.5 - x : (7.5 - x) * 2 / 3;
 }
 
-function allowed(from: Point, to: Point) {
+export function allowed(from: Point, to: Point) {
   const z = elevation(to);
   if (z < 0 || Math.abs(z - elevation(from)) > .12) return false;
   return !props.some(prop => prop.radius && Math.abs(prop.x - to.x) < prop.radius + .18

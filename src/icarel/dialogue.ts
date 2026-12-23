@@ -1,0 +1,70 @@
+import type { Point } from './map.ts';
+import type { SpriteAppearance } from '../sprite.ts';
+
+export const looks = {
+  Dwarf: {
+    species: 'Dwarf', gender: 'Male', characterClass: 'Bard', skinColor: '#c78860',
+    hairStyle: 'Short', hairColor: '#e1d2b7', beardStyle: 'Long', beardColor: '#efddbb',
+    eyeColor: '#325449', headwear: 'Headband', eyewear: 'None',
+    primaryColor: '#18716b', secondaryColor: '#da792b',
+  },
+  Human: {
+    species: 'Human', gender: 'Female', characterClass: 'Ranger', skinColor: '#986449',
+    hairStyle: 'Bun', hairColor: '#442c31', beardStyle: 'None', beardColor: '#442c31',
+    eyeColor: '#47302a', headwear: 'None', eyewear: 'None',
+  },
+} satisfies Record<string, SpriteAppearance>;
+
+export interface Reply {
+  label: string;
+  next: number | null;
+  revisit?: number;
+  disabled?: boolean;
+}
+export interface Line { text: string; replies: Reply[] }
+export interface Npc extends Point { name: string; look: keyof typeof looks; lines: Line[] }
+
+const offer = [
+  { label: 'Yes', next: 2, revisit: 3 },
+  { label: 'No', next: 4 },
+];
+export const chief: Npc = {
+  x: 7.4, y: 3.55, name: 'Chief Gourd', look: 'Dwarf',
+  lines: [
+    { text: 'Ahoy, {player}! Have you got a moment? Crabs have taken over my coconut storeroom. Can you help me clear them out?',
+      replies: [...offer, { label: 'How much does it pay?', next: 1 }] },
+    { text: 'A dozen coconuts. I’ll even crack the first one open for you. Deal?', replies: offer },
+    { text: 'Thank you, {player}! Mind those pincers. Come see me when the storeroom’s clear.', replies: [] },
+    { text: 'How did it go, {player}? Have you cleared the crabs out of my coconut storeroom yet?',
+      replies: [{ label: 'Yes', next: null, disabled: true }, { label: 'No', next: 5 }] },
+    { text: 'Fair enough. Come back if you change your mind. I’ll keep the lid on the barrel until then.', replies: [] },
+    { text: 'Take your time. I’ve still got a few coconuts up my sleeve.', replies: [] },
+  ],
+};
+
+export function conversation(player: string) {
+  const greetings = new Map<Npc, number>();
+  function line(npc: Npc, index = greetings.get(npc) ?? 0) {
+    const { text, replies } = npc.lines[index];
+    return { text: text.replaceAll('{player}', () => player), replies };
+  }
+  function answer(npc: Npc, reply: Reply) {
+    if (reply.disabled) return;
+    if (reply.revisit !== undefined) greetings.set(npc, reply.revisit);
+    if (reply.next !== null) return line(npc, reply.next);
+  }
+  return { line, answer };
+}
+
+export function nearby(npcs: Npc[], player: Point, height: (point: Point) => number) {
+  let closest: Npc | undefined;
+  let range = 1.8;
+  for (const npc of npcs) {
+    const distance = Math.hypot(npc.x - player.x, npc.y - player.y);
+    if (distance < range && Math.abs(height(npc) - height(player)) < 1) {
+      closest = npc;
+      range = distance;
+    }
+  }
+  return closest;
+}
