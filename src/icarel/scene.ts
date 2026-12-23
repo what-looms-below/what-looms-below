@@ -1,3 +1,4 @@
+import type { World } from '../editor/level';
 import { OverworldRenderer } from '../overworld';
 import type { SpriteAppearance } from '../sprite';
 import { bodyBands, directions, frameSize, previewHeight, type Direction } from '../walk';
@@ -26,7 +27,7 @@ function vegetation() {
 
 const scenery = { palm: 0, banana: 1, bush: 2, stall: 3, well: 4, boat: 6, crates: 7, tree: 8 };
 
-function sprite(prop: Prop, angle: number, houses: HTMLImageElement, objects: HTMLImageElement) {
+export function sprite(prop: Prop, angle: number, houses: HTMLImageElement, objects: HTMLImageElement, heightAt = elevation) {
   const { kind, width } = prop;
   const house = kind === 'hall' || kind === 'house';
   const columns = house ? 2 : 3;
@@ -35,7 +36,7 @@ function sprite(prop: Prop, angle: number, houses: HTMLImageElement, objects: HT
   const index = house ? (kind === 'hall' ? 0 : 2) + Number(angle >= 2)
     : kind === 'stall' && (angle === 1 || angle === 2) ? 5 : scenery[kind];
   const flip = house ? angle === 1 || angle === 2 : kind === 'stall' ? angle >= 2 : angle % 2 === 1;
-  const height = prop.radius ? elevation(prop) : kind === 'boat' ? -1 : 0;
+  const height = prop.radius ? heightAt(prop) : kind === 'boat' ? -1 : 0;
   const anchor = project(prop, height, angle);
   const bottom = Math.round(anchor.y + width * (house ? .29 : kind === 'stall' ? .24 : .13));
   const tree = kind === 'palm' || kind === 'banana' || kind === 'tree';
@@ -44,7 +45,7 @@ function sprite(prop: Prop, angle: number, houses: HTMLImageElement, objects: HT
     windPhase: tree ? prop.x * .54 + prop.y * .37 : undefined };
 }
 
-function drawSprite(ctx: CanvasRenderingContext2D, item: ReturnType<typeof sprite>, time: number, fade = false) {
+export function drawSprite(ctx: CanvasRenderingContext2D, item: ReturnType<typeof sprite>, time: number, fade = false) {
   const { width, bottom, atlas, index, size, columns, windPhase } = item;
   ctx.save();
   ctx.translate(Math.round(item.x), bottom);
@@ -61,7 +62,7 @@ function drawSprite(ctx: CanvasRenderingContext2D, item: ReturnType<typeof sprit
   ctx.restore();
 }
 
-export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance) {
+export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance, custom?: World) {
   const ctx = canvas.getContext('2d')!;
   const renderer = new OverworldRenderer();
   const [houses, objects, strips] = await Promise.all([
@@ -69,13 +70,14 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
     Promise.all(directions.map(direction => renderer.walkStrip(appearance, direction))),
   ]);
   const bands = bodyBands(appearance.species);
-  const world = [...props, ...vegetation()];
+  const world = custom?.objects ?? [...props, ...vegetation()];
+  const heightAt = custom?.elevation ?? elevation;
   let angle = 0;
   let grid = false;
-  function landscape() {
-    const { canvas: terrain, breakers, ocean } = paintTerrain(angle, grid);
+  function landscape(focus: Point) {
+    const { canvas: terrain, breakers, ocean } = paintTerrain(angle, grid, custom, focus);
     const ground = terrain.getContext('2d')!;
-    const items = world.map(prop => sprite(prop, angle, houses, objects)).sort((a, b) => a.depth - b.depth);
+    const items = world.map(prop => sprite(prop, angle, houses, objects, heightAt)).sort((a, b) => a.depth - b.depth);
     ground.fillStyle = '#45155242';
     for (const item of items) {
       if (item.behindDock) continue;
@@ -83,29 +85,39 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       ground.ellipse(item.x, item.y, item.width * .4, item.width * .14, 0, 0, Math.PI * 2);
       ground.fill();
     }
-    return { terrain, breakers, ocean, items, distantBoat: items.find(item => item.behindDock) };
+    const water = custom ? ctx.createPattern(ocean, 'repeat') : null;
+    water?.setTransform(new DOMMatrix().translate(-origin, -origin));
+    return { terrain, breakers, ocean, water, items, focus, distantBoat: items.find(item => item.behindDock) };
   }
-  let scene = landscape();
+  let scene: ReturnType<typeof landscape> | undefined;
   return {
     setView(rotation: number, showGrid: boolean) {
       angle = rotation;
       grid = showGrid;
-      scene = landscape();
+      scene = undefined;
     },
     draw(player: Point, direction: Direction, frame: number, time: number) {
-      const hero = project(player, elevation(player), angle);
-      const center = project({ x: 8, y: 7 }, 0, angle);
+      const hero = project(player, heightAt(player), angle);
+      const center = project(custom ? { x: (custom.width - 1) / 2, y: (custom.height - 1) / 2 } : { x: 8, y: 7 }, 0, angle);
       // Keep the square framed until the hero approaches a screen edge.
       const offset = (size: number, focus: number, point: number) =>
         Math.round(size / 2 - Math.max(point - size * .29, Math.min(point + size * .29, focus)));
       const dx = offset(canvas.width, center.x, hero.x);
       const dy = offset(canvas.height, center.y - 28, hero.y - 30);
+      const focus = { x: Math.round(canvas.width / 2 - dx), y: Math.round(canvas.height / 2 - dy) };
+      if (!scene || (custom && (Math.abs(scene.focus.x - focus.x) > origin / 3 ||
+          Math.abs(scene.focus.y - focus.y) > origin / 3))) {
+        scene = landscape(custom ? focus : { x: 0, y: 0 });
+      }
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(1, 0, 0, 1, dx, dy);
-      drawOcean(ctx, scene.ocean, -dy, time);
+      if (scene.water) {
+        ctx.fillStyle = scene.water;
+        ctx.fillRect(-dx, -dy, canvas.width, canvas.height);
+      } else drawOcean(ctx, scene.ocean, -dy, time);
       drawFoam(ctx, scene.breakers, time);
       if (scene.distantBoat) drawSprite(ctx, scene.distantBoat, time);
-      ctx.drawImage(scene.terrain, -origin, -origin);
+      ctx.drawImage(scene.terrain, scene.focus.x - origin, scene.focus.y - origin);
       const x = Math.round(hero.x), y = Math.round(hero.y);
       function drawHero() {
         ctx.fillStyle = '#532e4777';

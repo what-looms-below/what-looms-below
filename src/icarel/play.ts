@@ -1,3 +1,4 @@
+import { compile, type Level } from '../editor/level';
 import type { SpriteAppearance } from '../sprite';
 import { stride, type Direction } from '../walk';
 import { movement, project, start, views, walk } from './map';
@@ -10,7 +11,7 @@ const bindings: Record<string, string> = {
   z: 'z', q: 'q', s: 's', d: 'd',
 };
 
-export async function play(root: HTMLElement, name: string, appearance: SpriteAppearance) {
+export async function play(root: HTMLElement, name: string, appearance: SpriteAppearance, level?: Level) {
   root.innerHTML = `<div class="icarel">
     <div class="village-title"><a href="./">← Character</a><h1>Icarel</h1>
       <div class="traveler-controls"><span id="traveler"></span><button id="music">Play music</button></div>
@@ -39,16 +40,26 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
   const status = root.querySelector('p')!;
   const output = root.querySelector('output')!;
   const gridButton = root.querySelector('button#grid')!;
-  const startMusic = bindMusic(root.querySelector<HTMLButtonElement>('#music')!);
+  const world = level && compile(level);
+  if (level) {
+    root.querySelector('h1')!.textContent = level.name;
+    root.querySelector('a')!.removeAttribute('href');
+    root.querySelector('a')!.textContent = 'Playtest';
+    root.querySelector('#music')!.remove();
+    root.querySelector('.music-credit')!.remove();
+    canvas.setAttribute('aria-label', 'Playtest. Walk with arrows. Rotate with A or E.');
+    status.textContent = 'Loading level…';
+  }
+  const startMusic = level ? () => {} : bindMusic(root.querySelector<HTMLButtonElement>('#music')!);
   canvas.addEventListener('click', startMusic);
-  const loaded = await createScene(canvas, appearance).catch(error => {
+  const loaded = await createScene(canvas, appearance, world).catch(error => {
     console.error(error);
     status.textContent = 'Could not load the village or hero artwork. Reload to try again.';
   });
   if (!loaded) return;
   const scene = loaded;
   status.hidden = true;
-  let position = start;
+  let position = level?.spawn ?? start;
   let angle = 0;
   let grid = false;
   let facing = { x: 1, y: 1 };
@@ -105,7 +116,7 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
     const y = Number(held.has('s')) - Number(held.has('z'));
     if (x || y) {
       facing = movement(x, y, angle);
-      const next = walk(position, facing, dt * 3.8);
+      const next = walk(position, facing, dt * 3.8, world?.allowed);
       elapsed = next.x === position.x && next.y === position.y ? 0 : elapsed + dt;
       position = next;
     } else elapsed = 0;

@@ -442,7 +442,17 @@ function villageHero() {
   return { name: field(data, 'name', 'The intrepid hero'), appearance };
 }
 
-if (new URLSearchParams(location.search).has('icarel')) {
+if (new URLSearchParams(location.search).has('playtest') && parent !== window) {
+  async function receiveLevel(event: MessageEvent) {
+    if (event.origin !== location.origin || event.source !== parent || !event.data?.playtest) return;
+    window.removeEventListener('message', receiveLevel);
+    const { validate } = await import('./editor/level');
+    const { play } = await import('./icarel/play');
+    const hero = villageHero();
+    await play(root, hero.name, hero.appearance, validate(event.data.playtest));
+  }
+  window.addEventListener('message', receiveLevel);
+} else if (new URLSearchParams(location.search).has('icarel')) {
   const hero = villageHero();
   void import('./icarel/play').then(({ play }) => play(root, hero.name, hero.appearance));
 } else render();

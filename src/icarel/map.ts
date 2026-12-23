@@ -71,14 +71,14 @@ function allowed(from: Point, to: Point) {
     && Math.abs(prop.y - to.y) < prop.radius + .18);
 }
 
-export function walk(position: Point, velocity: Point, distance: number) {
+export function walk(position: Point, velocity: Point, distance: number, canMove = allowed) {
   // Small axis-separated steps slide along walls and cannot skip a cliff on slow frames.
   const steps = Math.ceil(distance / .08);
   let result = position;
   for (let i = 0; i < steps; i++) {
     for (const axis of ['x', 'y'] as const) {
       const next = { ...result, [axis]: result[axis] + velocity[axis] * distance / steps };
-      if (allowed(result, next)) result = next;
+      if (canMove(result, next)) result = next;
     }
   }
   return result;

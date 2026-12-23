@@ -1,4 +1,6 @@
-import { halfHeight, halfWidth, project, rise, tile, type Point } from './map.ts';
+import { halfHeight, halfWidth, project, rise, turn, tile as villageTile, type Point } from './map.ts';
+
+import type { Cell, World } from '../editor/level.ts';
 
 type Context = CanvasRenderingContext2D;
 export const origin = 960;
@@ -64,7 +66,9 @@ export function drawFoam(ctx: Context, breakers: Breaker[], time: number) {
   }
 }
 
-function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number, breakers: Breaker[]) {
+type RecordFace = (tile: Point, corners: Point[], top: boolean) => void;
+
+export function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number, breakers: Breaker[], tile: (x: number, y: number) => Cell | undefined = villageTile, record?: RecordFace) {
   const cell = tile(x, y);
   const shore = y >= -1 && x <= 16;
   const surface = cell?.surface ?? (y < 0 || x > 15 ? (shore ? 'beach' : 'surf') : 'grass');
@@ -72,11 +76,15 @@ function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number
   const at = (u: number, v: number, height: number) => project({ x: x + u, y: y + v }, height, angle);
   const count = surface === 'stairs' ? 4 : surface === 'pier' ? 5 : 1;
   for (let i = 0; i < count; i++) {
-    const step = angle === 2 || angle === 3 ? count - 1 - i : i;
+    const vertical = cell?.vertical;
+    const reverse = vertical ? angle === 1 || angle === 2 : angle >= 2;
+    const step = reverse ? count - 1 - i : i;
     const left = step / count - .5;
     const right = left + 1 / count;
-    const h = surface === 'stairs' ? z - (left + right) / (x === 8 ? 2 : 3) : z;
-    const points = [at(left, -.5, h), at(right, -.5, h), at(right, .5, h), at(left, .5, h)];
+    const rate = cell?.rate ?? (x === 8 ? -1 : -2 / 3);
+    const h = surface === 'stairs' ? z + (left + right) * rate / 2 : z;
+    const points = vertical ? [at(-.5, left, h), at(.5, left, h), at(.5, right, h), at(-.5, right, h)]
+      : [at(left, -.5, h), at(right, -.5, h), at(right, .5, h), at(left, .5, h)];
     const p = at((left + right) / 2, 0, h);
     const green = surface === 'grass';
     for (let edge = 0; edge < 4; edge++) {
@@ -85,14 +93,16 @@ function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number
       const side = edge === 1 || edge === 3;
       const offset = edge < 2 ? 1 : -1;
       const neighbor = tile(x + (side ? offset : 0), y - (side ? 0 : offset));
-      const internal = side && (edge === 1 ? step < count - 1 : step > 0);
+      const internal = (vertical ? !side : side) && (edge === (vertical ? 2 : 1) ? step < count - 1 : step > 0);
       const base = internal ? h - (surface === 'stairs' ? .25 : .08)
         : neighbor?.surface === 'stairs' ? 0 : neighbor?.z ?? -1;
       const drop = Math.round((h - base) * rise);
       if (drop <= 0) continue;
       const light = a.y < b.y;
       const wall = surface === 'pier' ? '#73372d' : surface === 'stairs' ? '#ae8471' : light ? '#947c85' : '#655975';
-      polygon(ctx, wall, a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop });
+      const face = [a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop }];
+      polygon(ctx, wall, ...face);
+      record?.({ x, y }, face, false);
       if (surface === 'pier') continue;
       for (let k = 0; k < drop - 4; k += 6) {
         for (let j = 0; j < a.x - b.x; j++) {
@@ -109,11 +119,13 @@ function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number
     const fill = green ? grass[variant] : surface === 'pier' ? ['#c77945','#e89d57','#d58746'][step % 3]
       : surface === 'stairs' ? '#ffe0b6' : surface === 'surf' ? '#42d8dc' : sand[variant];
     polygon(ctx, fill, ...points);
+    record?.({ x, y }, points, true);
     if (count > 1) {
       ctx.strokeStyle = surface === 'pier' ? '#8a492b' : '#a98372';
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
-      ctx.lineTo(points[3].x, points[3].y);
+      const endPoint = points[vertical ? 1 : 3];
+      ctx.lineTo(endPoint.x, endPoint.y);
       ctx.stroke();
       if (surface === 'pier') {
         const end = at(left, .5, h);
@@ -148,23 +160,52 @@ function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number
   }
 }
 
-export function paintTerrain(angle: number, grid: boolean) {
+export function drawLevel(ctx: Context, world: World, angle: number, grid: boolean, record?: RecordFace, center?: Point) {
+  const cells = [];
+  // Invert the projection to bound the terrain buffer, including raised tiles along its edges.
+  const radius = Math.ceil(origin / (2 * halfWidth) + origin / (2 * halfHeight)) + 6;
+  const focus = center && turn({ x: (center.y / halfHeight + center.x / halfWidth) / 2,
+    y: (center.y / halfHeight - center.x / halfWidth) / 2 }, -angle);
+  const x0 = focus ? Math.max(0, Math.floor(focus.x - radius)) : 0;
+  const y0 = focus ? Math.max(0, Math.floor(focus.y - radius)) : 0;
+  const x1 = focus ? Math.min(world.width, focus.x + radius) : world.width;
+  const y1 = focus ? Math.min(world.height, focus.y + radius) : world.height;
+  for (let x = x0; x < x1; x++) {
+    for (let y = y0; y < y1; y++) {
+      const p = project({ x, y }, 0, angle);
+      if (center && (Math.abs(p.x - center.x) > origin + halfWidth || Math.abs(p.y - center.y) > origin + 5 * rise)) continue;
+      cells.push({ x, y, depth: p.depth });
+    }
+  }
+  for (const cell of cells.sort((a, b) => a.depth - b.depth)) {
+    ground(ctx, angle, grid, cell.x, cell.y, [], world.tile, record);
+  }
+}
+
+export function paintTerrain(angle: number, grid: boolean, world?: World, focus?: Point) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = origin * 2;
   const ctx = canvas.getContext('2d')!;
   ctx.translate(origin, origin);
   const water = paintOcean();
   const cells = [];
+  const breakers: Breaker[] = [];
+  if (world) {
+    // Center custom maps in the terrain buffer at every rotation.
+    const center = focus ?? project({ x: (world.width - 1) / 2, y: (world.height - 1) / 2 }, 0, angle);
+    ctx.translate(-center.x, -center.y);
+    drawLevel(ctx, world, angle, grid, undefined, center);
+    return { canvas, breakers, ocean: water.canvas };
+  }
   for (let x = -17; x <= 17; x++) {
     for (let y = -2; y <= 31; y++) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
   }
   for (let y = -5; y < -2; y++) {
     for (const x of [9, 10]) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
   }
-  const breakers: Breaker[] = [];
   for (const cell of cells.sort((a, b) => a.depth - b.depth)) {
     // Keep the entire surf band below the pier, beach and cliff faces.
-    const surf = (cell.x === 17 || cell.y === -2) && !tile(cell.x, cell.y);
+    const surf = (cell.x === 17 || cell.y === -2) && !villageTile(cell.x, cell.y);
     ground(surf ? water : ctx, angle, grid, cell.x, cell.y, breakers);
   }
   for (const x of [8.6, 10.4]) {

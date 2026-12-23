@@ -7,6 +7,7 @@ export default defineConfig({
       input: {
         game: resolve('index.html'),
         devTools: resolve('dev-tools/index.html'),
+        levelEditor: resolve('dev-tools/level-editor.html'),
         spriteCreator: resolve('dev-tools/sprite-creator.html'),
       },
     },

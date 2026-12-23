@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Level editor · What Looms Below</title>
+  <link rel="stylesheet" href="../src/style.css">
+  <link rel="stylesheet" href="../src/editor/editor.css">
+</head>
+<body>
+  <main>
+    <div class="bar">
+      <a href="./">← Dev tools</a>
+      <h1>Level editor<span>.</span></h1>
+      <button id="new">New level</button>
+      <button id="import">Import JSON</button>
+      <input hidden id="file" type="file" accept=".json,application/json">
+      <button id="export">Export JSON</button>
+      <button class="primary" id="play">▶ Playtest</button>
+    </div>
+    <div class="workspace">
+      <aside>
+        <label>Level name<input id="name" maxlength="80" required></label>
+        <fieldset>
+          <legend>Tools</legend>
+          <div class="tools">
+            <button data-tool="area">Area</button>
+            <button data-tool="ramp">Ramp</button>
+            <button data-tool="wall">Hidden wall</button>
+            <button data-tool="object">Object</button>
+            <button data-tool="spawn">Spawn</button>
+            <button data-tool="erase">Erase</button>
+          </div>
+        </fieldset>
+        <div id="area">
+          <fieldset><legend>Surface</legend><div class="palette" id="surface"></div></fieldset>
+          <label>Height<input type="number" min="0" max="4" value="0" id="z"></label>
+        </div>
+        <div id="ramp" hidden>
+          <label>Uphill direction<select id="uphill"><option value="left">← Left</option><option value="right">→ Right</option><option value="up">↑ Up</option><option value="down">↓ Down</option></select></label>
+          <div class="pair">
+            <label>Low end<input type="number" min="0" max="3" value="0" id="low"></label>
+            <label>High end<input type="number" min="1" max="4" value="2" id="high"></label>
+          </div>
+        </div>
+        <fieldset id="object" hidden><legend>Scenery</legend><div class="palette" id="kind"></div></fieldset>
+        <p id="hint"></p>
+        <p role="status"></p>
+      </aside>
+      <section>
+        <div class="bar">
+          <div class="modes" role="group" aria-label="Editing view">
+            <button id="flat" aria-pressed="true">2D</button>
+            <button id="iso" aria-pressed="false">3D</button>
+          </div>
+          <div class="rotation" hidden>
+            <button id="left" aria-label="Rotate left">↶ A</button>
+            <span id="view"></span>
+            <button id="right" aria-label="Rotate right">E ↷</button>
+          </div>
+          <strong id="size"></strong><button id="resize">Resize</button>
+          <output></output>
+          <button id="undo">Undo</button><button id="redo">Redo</button>
+        </div>
+        <div class="bar camera-tools">
+          <button id="hand" aria-pressed="false">Pan</button>
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="plus" aria-label="Zoom in">+</button>
+          <button id="fit">Fit level</button>
+          <span>Wheel to zoom · Right-drag or middle-drag to pan</span>
+        </div>
+        <div class="bar" id="pan" hidden>
+          <label>X <input type="range" min="0" id="pan-x" value="0"><span id="range-x"></span></label>
+          <label>Y <input type="range" min="0" id="pan-y" value="0"><span id="range-y"></span></label>
+          <button id="to-start">Origin</button><button id="to-spawn">Go to spawn</button>
+          <button id="to-end">Far corner</button>
+        </div>
+        <div class="board">
+          <button id="corner" aria-label="Resize map from corner" title="Drag to resize or click to edit X and Y">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4L20 20M4 11V4H11M13 20H20V13"/>
+            </svg>
+          </button>
+          <canvas tabindex="0" aria-label="Level map. Arrow keys move, Space anchors a rectangle, Enter applies, Escape cancels."></canvas>
+        </div>
+        <div id="size-guide" hidden aria-hidden="true">
+          <svg width="100%" height="100%"><polygon/></svg>
+          <span></span>
+        </div>
+        <div class="bar legend"><span>◆ Spawn</span><span>▧ Hidden wall</span><span id="flat-key">2 Height · ↑ Uphill</span><span id="iso-key" hidden>Click the base of scenery to edit its tile</span></div>
+      </section>
+    </div>
+    <footer>Arrow keys move · Space starts a rectangle · Enter applies · Esc cancels · Export JSON to save your work</footer>
+  </main>
+  <dialog id="create">
+    <form>
+      <h2>New level</h2>
+      <label>Name<input id="title" value="Untitled" required maxlength="80" pattern=".*\S.*"></label>
+      <div class="pair">
+        <label>Width<input id="width" type="number" min="1" max="500" value="16" required></label>
+        <label>Height<input id="height" type="number" min="1" max="500" value="12" required></label>
+      </div>
+      <p>1–500 tiles per side. Start on flat sand.</p>
+      <button type="button" id="cancel">Cancel</button>
+      <button class="primary">Create level</button>
+    </form>
+  </dialog>
+  <dialog id="dimensions">
+    <form>
+      <h2>Resize map</h2>
+      <div class="pair">
+        <label>X · Width<input id="columns" type="number" min="1" max="500" required></label>
+        <label>Y · Height<input id="rows" type="number" min="1" max="500" required></label>
+      </div>
+      <p>The top-left corner stays fixed. New tiles start as sand.</p>
+      <p id="effects" aria-live="polite"></p>
+      <button type="button" id="dismiss">Cancel</button>
+      <button class="primary" id="apply-size">Resize map</button>
+    </form>
+  </dialog>
+  <dialog id="preview"><button id="close">← Back to editor</button></dialog>
+  <script type="module" src="../src/editor/editor.ts"></script>
+</body>
+</html>

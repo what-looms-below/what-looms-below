@@ -53,7 +53,23 @@ The generator's code is GPL-3.0; its artwork has various licenses. Use its credi
 
 Run `npm run check` to type-check and `npm run build` to create the static site in `dist/`. Run `npm run preview` to serve the production build locally.
 
-With Node.js 22.18 or later, run `node --experimental-strip-types --test tests/*.test.ts` to check the character rules and wizard.
+With Node.js 22.18 or later, run `node --experimental-strip-types --test tests/*.test.ts` to check the character rules, wizard and levels.
+
+### Level editor
+
+Open **Dev tools → Level editor** to edit the Sun market example or create a named level from 1 to 500 tiles per side. The grid is a top-down plan. Drag to paint rectangular areas or hidden walls. Newer terrain covers earlier terrain. Erase removes one object, wall or whole area at a time. On the focused grid, use arrows to move, Space to start a rectangle and Enter to apply.
+
+Switch between **2D** (top-down) and **3D** (isometric) at any time. Both views edit the same level and share undo history. Choose a surface or object from the illustrated palette, then hover or move with the arrow keys to preview placement. Use **A / E** or the rotation buttons to turn the 3D camera in quarter turns. Click the dot at the base of scenery to target its tile. Ramp arrows follow the camera, while their names refer to the top-down plan.
+
+In either view, use the mouse wheel to zoom around the pointer. Right-drag or middle-drag to pan, or toggle **Pan** for left-button or touch dragging. Select an editing tool to leave Pan mode. **Fit level** returns to the full map. Large maps use simplified terrain and scenery at overview scale. Zoom in for elevation details and precise placement.
+
+Maps larger than 32 tiles along either axis also have X and Y sliders and shortcuts to **Origin**, **Go to spawn** and **Far corner**. For a rectangle spanning multiple views, focus the grid, press Space on the first tile, right-drag to pan, then click the opposite tile. **Far corner** brings the resize arrow into view.
+
+Drag the gold corner arrow to resize the map. The outline shows the proposed dimensions. Click the arrow or **Resize** to edit X (width) and Y (height) directly. The top-left corner of the 2D plan stays fixed. Expansion adds flat sand. Shrinking crops terrain and walls, removes objects outside the map and drops ramps that become too short for their rise. If the spawn is cropped, the nearest clear tile is selected. Review changes before applying or use Undo to restore the previous map.
+
+For an Icarel-style approach, paint a height-2 terrace and draw a three-tile-long ramp on the adjacent sand. Set the ends to 0 and 2 and point uphill toward the terrace. Place scenery and click a clear tile with Spawn. **Playtest** uses the game camera and movement controls, with hidden walls active but invisible.
+
+Export JSON before leaving the page. Import JSON restores the level for editing or playtesting. Version 1 stores the name, width, height, spawn, ordered areas, walls and objects. Positions use zero-based tile coordinates from the top left. Levels stay local and do not replace Icarel.
 
 ## GitHub Pages
 
