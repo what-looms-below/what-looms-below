@@ -19,6 +19,11 @@ export function project(point: Point, height: number, angle: number) {
   return { x: (x - y) * halfWidth, y: (x + y) * halfHeight - height * rise, depth: x + y };
 }
 
+export function behindPier(boat: Point, angle: number) {
+  const end = { x: 9.5, y: -5 };
+  return project(boat, -1, angle).depth < project(end, 0, angle).depth;
+}
+
 export function movement(horizontal: number, vertical: number, angle: number) {
   // Two keys follow a diamond edge, so a single chord traverses stairs or the pier.
   const x = vertical + horizontal;

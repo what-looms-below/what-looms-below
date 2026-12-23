@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { elevation, movement, project, start, turn, walk } from '../src/icarel/map.ts';
+import { behindPier, elevation, movement, project, props, start, turn, views, walk } from '../src/icarel/map.ts';
+
+test('the pier covers the boat from the starting view and after one left turn', () => {
+  const boat = props.find(prop => prop.kind === 'boat')!;
+  assert.deepEqual(views.filter((_, angle) => behindPier(boat, angle)), ['Southwest', 'Northwest']);
+});
 
 test('movement is screen relative at every camera angle', () => {
   for (let angle = 0; angle < 4; angle++) {

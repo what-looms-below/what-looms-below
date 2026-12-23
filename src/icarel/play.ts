@@ -53,7 +53,8 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
     const look = project(facing, 0, angle);
     const direction: Direction = Math.abs(look.x) > Math.abs(look.y) ?
       (look.x > 0 ? 'right' : 'left') : (look.y > 0 ? 'down' : 'up');
-    scene.draw(position, direction, elapsed && !reduced.matches ? 1 + Math.floor(elapsed * 10) % stride : 0);
+    const frame = elapsed && !reduced.matches ? 1 + Math.floor(elapsed * 10) % stride : 0;
+    scene.draw(position, direction, frame, reduced.matches ? 0 : performance.now() / 1000);
   };
   new ResizeObserver(() => {
     const scale = Math.max(1, Math.min(canvas.clientWidth / 660, canvas.clientHeight / 400));
@@ -76,6 +77,19 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
 
   let last = 0;
   let pending = false;
+  // Walking already repaints every frame. Idle scenery needs only 12 fps.
+  let breeze: number | undefined;
+  function syncMotion() {
+    window.clearInterval(breeze);
+    if (document.hidden) return;
+    draw();
+    if (!reduced.matches) breeze = window.setInterval(() => {
+      if (!pending) draw();
+    }, 1000 / 12);
+  }
+  reduced.addEventListener('change', syncMotion);
+  document.addEventListener('visibilitychange', syncMotion);
+  syncMotion();
   function tick(time: number) {
     const dt = Math.min(.05, Math.max(0, time - last) / 1000);
     last = time;

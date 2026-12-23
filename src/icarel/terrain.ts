@@ -21,7 +21,11 @@ function polygon(ctx: Context, color: string, ...points: Point[]) {
   ctx.stroke();
 }
 
-function ocean(ctx: Context) {
+function paintOcean() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = origin * 2;
+  const ctx = canvas.getContext('2d')!;
+  ctx.translate(origin, origin);
   const water = ctx.createLinearGradient(0, -450, 0, 500);
   water.addColorStop(0, '#0865ad');
   water.addColorStop(.48, '#069bce');
@@ -35,9 +39,32 @@ function ocean(ctx: Context) {
     ctx.fillRect(x, y, 2 + i % 11, 1 + i % 2);
     ctx.fillRect(x + i % 11, y - 1, 3, 1);
   }
+  return ctx;
 }
 
-function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number) {
+export function drawOcean(ctx: Context, ocean: HTMLCanvasElement, top: number, time: number) {
+  // Drift the short pixel highlights in bands. Keep crests together by
+  // using a long wavelength relative to the height of each band.
+  const band = 8;
+  const first = Math.max(-origin, Math.floor(top / band) * band);
+  const end = Math.min(origin, top + ctx.canvas.height);
+  for (let y = first; y < end; y += band) {
+    const drift = time ? Math.round(3 * Math.sin(y / 19 + time * 1.4) + 2 * Math.sin(y / 9 - time)) : 0;
+    ctx.drawImage(ocean, 0, origin + y, ocean.width, band, drift - origin, y, ocean.width, band);
+  }
+}
+
+interface Breaker extends Point { phase: number; height: number }
+
+export function drawFoam(ctx: Context, breakers: Breaker[], time: number) {
+  ctx.fillStyle = '#fffce1';
+  for (const crest of breakers) {
+    const lift = time ? Math.round(2 * Math.sin(time * 1.65 + crest.phase)) : 0;
+    ctx.fillRect(crest.x, crest.y + lift, 2, crest.height);
+  }
+}
+
+function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number, breakers: Breaker[]) {
   const cell = tile(x, y);
   const shore = y >= -1 && x <= 16;
   const surface = cell?.surface ?? (y < 0 || x > 15 ? (shore ? 'beach' : 'surf') : 'grass');
@@ -105,10 +132,10 @@ function ground(ctx: Context, angle: number, grid: boolean, x: number, y: number
     if (surface === 'surf') {
       for (let j = 0; j < 42; j++) {
         const u = j / 42 - .5;
-        const wave = .32 + .09 * Math.sin(j / 7) + .08 * noise(j, x + y);
+        const wave = .21 + .09 * Math.sin(j / 7) + .08 * noise(j, x + y);
         const foam = x === 17 ? at(-wave, u, z) : at(u, wave, z);
-        ctx.fillStyle = j % 3 ? '#fffce1' : '#b1ffed';
-        ctx.fillRect(Math.round(foam.x), Math.round(foam.y), 2, j % 4 + 1);
+        breakers.push({ x: Math.round(foam.x), y: Math.round(foam.y),
+          phase: (x + y + u) * 1.8, height: j % 4 + 1 });
       }
     }
     if (grid && cell) {
@@ -126,7 +153,7 @@ export function paintTerrain(angle: number, grid: boolean) {
   canvas.width = canvas.height = origin * 2;
   const ctx = canvas.getContext('2d')!;
   ctx.translate(origin, origin);
-  ocean(ctx);
+  const water = paintOcean();
   const cells = [];
   for (let x = -17; x <= 17; x++) {
     for (let y = -2; y <= 31; y++) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
@@ -134,7 +161,12 @@ export function paintTerrain(angle: number, grid: boolean) {
   for (let y = -5; y < -2; y++) {
     for (const x of [9, 10]) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
   }
-  for (const cell of cells.sort((a, b) => a.depth - b.depth)) ground(ctx, angle, grid, cell.x, cell.y);
+  const breakers: Breaker[] = [];
+  for (const cell of cells.sort((a, b) => a.depth - b.depth)) {
+    // Keep the entire surf band below the pier, beach and cliff faces.
+    const surf = (cell.x === 17 || cell.y === -2) && !tile(cell.x, cell.y);
+    ground(surf ? water : ctx, angle, grid, cell.x, cell.y, breakers);
+  }
   for (const x of [8.6, 10.4]) {
     for (const y of [-.65, -2.25, -3.8, -5.35]) {
       const post = project({ x, y }, 0, angle);
@@ -149,5 +181,5 @@ export function paintTerrain(angle: number, grid: boolean) {
       ctx.fillRect(px - 4, py - 13, 8, 4);
     }
   }
-  return canvas;
+  return { canvas, breakers, ocean: water.canvas };
 }

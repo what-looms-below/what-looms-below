@@ -10,7 +10,11 @@ Use **ZQSD** or the **arrow keys** to move relative to the screen, **A / E** to 
 
 The canvas renderer projects a shared 3D terrain map and depth-sorts directional 2D sprites. The village sprite sheets in `public/icarel` were generated for this project from the Icarel concept art. The hero uses the same credited LPC assets as the character creator.
 
+Trees sway and waves move while the village is visible. Enable reduced motion on your device to stop these animations.
+
 ## Character creation
+
+When a group requires distinct choices, selecting an option disables it in the other dropdowns. Clear or change the selection to free it again. Wizard spellbook and prepared spell choices remain separate.
 
 Create a level 1 character from any of the twelve SRD classes using the nine species and four named backgrounds in the SRD. The six-step creator covers general information, species and appearance, class and skills, origin, ability scores, and level-one class choices. The species step includes a 64×64 face portrait alongside the overworld sprite with controls for gender, skin and eye colors, independent hair and facial hair styles and colors, headwear, round glasses, and two outfit colors. Both sprites reflect the chosen species and class. Navigate back to revise earlier choices. The resulting character is saved in this browser's local storage and can also be downloaded as JSON. Saving a new character replaces the previously saved character on that device.
 

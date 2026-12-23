@@ -1,5 +1,6 @@
 import { classCantripCount, classSpellcasting, invocationDescriptions, masteryCount, spellsInSpellbook, tomeSpellsAvailable } from './class-choices';
 import './style.css';
+import { updateChoices } from './choice-groups';
 import { wizardMarkup } from './wizard-view';
 import { defaultHorns, outfits, type SpriteAppearance } from './sprite';
 import { facePixels } from './face';
@@ -196,6 +197,8 @@ function render(previous?: FormData): void {
     const control = form.elements.namedItem(name);
     if (control instanceof HTMLSelectElement && !control.value) control.value = fallback;
   }
+  const selects = form.querySelectorAll('select');
+  updateChoices(selects);
   overworld.bind(form, () => updatePortrait(form));
   updatePortrait(form);
   updatePointBuyTracker(form);
@@ -210,6 +213,7 @@ function render(previous?: FormData): void {
   form.addEventListener('change', event => {
     const target = event.target;
     if (!(target instanceof HTMLSelectElement)) return;
+    updateChoices(selects);
     target.removeAttribute('aria-invalid');
     target.removeAttribute('aria-describedby');
     if (['class', 'species', 'background', 'method', 'bonusMode', 'order', 'divineOrder', 'invocation', 'classEquipment', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {

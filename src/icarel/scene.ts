@@ -1,8 +1,8 @@
 import { OverworldRenderer } from '../overworld';
 import type { SpriteAppearance } from '../sprite';
 import { bodyBands, directions, frameSize, previewHeight, type Direction } from '../walk';
-import { elevation, project, props, type Point, type Prop } from './map';
-import { origin, paintTerrain } from './terrain';
+import { behindPier, elevation, project, props, type Point, type Prop } from './map';
+import { drawFoam, drawOcean, origin, paintTerrain } from './terrain';
 
 async function image(name: string) {
   const sprite = new Image();
@@ -38,7 +38,27 @@ function sprite(prop: Prop, angle: number, houses: HTMLImageElement, objects: HT
   const height = prop.radius ? elevation(prop) : kind === 'boat' ? -1 : 0;
   const anchor = project(prop, height, angle);
   const bottom = Math.round(anchor.y + width * (house ? .29 : kind === 'stall' ? .24 : .13));
-  return { ...anchor, width, bottom, atlas, size, index, columns, flip };
+  const tree = kind === 'palm' || kind === 'banana' || kind === 'tree';
+  return { ...anchor, width, bottom, atlas, size, index, columns, flip,
+    behindDock: kind === 'boat' && behindPier(prop, angle),
+    windPhase: tree ? prop.x * .54 + prop.y * .37 : undefined };
+}
+
+function drawSprite(ctx: CanvasRenderingContext2D, item: ReturnType<typeof sprite>, time: number, fade = false) {
+  const { width, bottom, atlas, index, size, columns, windPhase } = item;
+  ctx.save();
+  ctx.translate(Math.round(item.x), bottom);
+  if (windPhase !== undefined && time) {
+    // Pivot at the roots. A slower gust moves across the grove.
+    const gust = Math.sin(time * 1.45 + windPhase) + .32 * Math.sin(time * 2.4 + windPhase * 2);
+    ctx.rotate(.021 * gust);
+  }
+  if (item.flip) ctx.scale(-1, 1);
+  if (fade) ctx.globalAlpha = .32;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(atlas, index % columns * size, Math.floor(index / columns) * size,
+    size, size, -Math.floor(width / 2), -width, width, width);
+  ctx.restore();
 }
 
 export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance) {
@@ -53,16 +73,17 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
   let angle = 0;
   let grid = false;
   function landscape() {
-    const terrain = paintTerrain(angle, grid);
+    const { canvas: terrain, breakers, ocean } = paintTerrain(angle, grid);
     const ground = terrain.getContext('2d')!;
     const items = world.map(prop => sprite(prop, angle, houses, objects)).sort((a, b) => a.depth - b.depth);
     ground.fillStyle = '#45155242';
     for (const item of items) {
+      if (item.behindDock) continue;
       ground.beginPath();
       ground.ellipse(item.x, item.y, item.width * .4, item.width * .14, 0, 0, Math.PI * 2);
       ground.fill();
     }
-    return { terrain, items };
+    return { terrain, breakers, ocean, items, distantBoat: items.find(item => item.behindDock) };
   }
   let scene = landscape();
   return {
@@ -71,7 +92,7 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       grid = showGrid;
       scene = landscape();
     },
-    draw(player: Point, direction: Direction, frame: number) {
+    draw(player: Point, direction: Direction, frame: number, time: number) {
       const hero = project(player, elevation(player), angle);
       const center = project({ x: 8, y: 7 }, 0, angle);
       // Keep the square framed until the hero approaches a screen edge.
@@ -81,6 +102,9 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       const dy = offset(canvas.height, center.y - 28, hero.y - 30);
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(1, 0, 0, 1, dx, dy);
+      drawOcean(ctx, scene.ocean, -dy, time);
+      drawFoam(ctx, scene.breakers, time);
+      if (scene.distantBoat) drawSprite(ctx, scene.distantBoat, time);
       ctx.drawImage(scene.terrain, -origin, -origin);
       const x = Math.round(hero.x), y = Math.round(hero.y);
       function drawHero() {
@@ -95,24 +119,16 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       }
       let drawn = false;
       for (const item of scene.items) {
-        const { width, bottom, atlas, index, size, columns } = item;
+        if (item.behindDock) continue;
+        const { width, bottom } = item;
         if (item.x + dx < -width / 2 || item.x + dx > canvas.width + width / 2 ||
             bottom + dy < 0 || bottom + dy > canvas.height + width) continue;
         if (!drawn && item.depth > hero.depth) {
           drawHero();
           drawn = true;
         }
-        ctx.save();
-        ctx.translate(Math.round(item.x), bottom);
-        if (item.flip) ctx.scale(-1, 1);
         // Fade only foreground sprites that overlap the player's silhouette.
-        if (drawn && Math.abs(x - item.x) < width * .44 && bottom > y - 46 && bottom - width < y) {
-          ctx.globalAlpha = .32;
-        }
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(atlas, index % columns * size, Math.floor(index / columns) * size,
-          size, size, -Math.floor(width / 2), -width, width, width);
-        ctx.restore();
+        drawSprite(ctx, item, time, drawn && Math.abs(x - item.x) < width * .44 && bottom > y - 46 && bottom - width < y);
       }
       if (!drawn) drawHero();
     },
