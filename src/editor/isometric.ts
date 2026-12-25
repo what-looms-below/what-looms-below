@@ -1,6 +1,8 @@
+import type { Atlases } from '../icarel/atlas.ts';
+import { drawFloor, windows, foregroundStairs } from '../icarel/storage-art.ts';
 import { marker } from './npc.ts';
-import { halfHeight, halfWidth, project, props, rise, type Point } from '../icarel/map.ts';
-import { sprite, drawSprite } from '../icarel/scene.ts';
+import { halfHeight, halfWidth, project, dimensions, rise, type Point } from '../icarel/map.ts';
+import { sprite, drawShadow, drawSprite } from '../icarel/scene.ts';
 import { drawLevel, ground } from '../icarel/terrain.ts';
 import { compile, contains, type Brush, type Level, type Rect } from './level.ts';
 
@@ -17,9 +19,9 @@ function polygon(points: Point[]) {
   return path;
 }
 
-function landscape(level: Level, angle: number, houses: HTMLImageElement, scenery: HTMLImageElement) {
+function landscape(level: Level, angle: number, images: Atlases) {
   const world = compile(level);
-  const items = world.objects.map(prop => sprite(prop, angle, houses, scenery, world.elevation))
+  const items = world.objects.map(prop => sprite(prop, angle, images, world.elevation))
     .sort((a, b) => a.depth - b.depth);
   const faces: Face[] = [];
   const buffer = document.createElement('canvas');
@@ -53,7 +55,17 @@ function landscape(level: Level, angle: number, houses: HTMLImageElement, scener
   buffer.width = Math.ceil(right - left) + margin;
   buffer.height = Math.ceil(bottom - top) + margin;
   ctx.translate(-left, -top);
-  drawLevel(ctx, world, angle, false, (tile, corners, isTop) => {
+  if (level.interior) {
+    drawFloor(ctx, angle, true, level.interior, images, level.decorations);
+    if (level.interior === 'house') windows(ctx, angle, images, 0);
+    for (let x = 0; x < level.width; x++) {
+      for (let y = 0; y < level.height; y++) {
+        const path = polygon([[-.5,-.5], [.5,-.5], [.5,.5], [-.5,.5]].map(([u,v]) =>
+          project({ x: x + u, y: y + v }, 0, angle)));
+        faces.push({ tile: { x, y }, path, top: true });
+      }
+    }
+  } else drawLevel(ctx, world, angle, false, (tile, corners, isTop) => {
     const path = polygon(corners);
     faces.push({ tile, path, top: isTop });
     if (isTop) {
@@ -64,10 +76,7 @@ function landscape(level: Level, angle: number, houses: HTMLImageElement, scener
 
   for (const item of items) {
     if (!item.size) continue;
-    ctx.fillStyle = '#45155242';
-    ctx.beginPath();
-    ctx.ellipse(item.x, item.y, item.width * .4, item.width * .14, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawShadow(ctx, item);
     drawSprite(ctx, item, 0);
     ctx.fillStyle = '#fff6db';
     ctx.strokeStyle = '#392e20';
@@ -76,6 +85,7 @@ function landscape(level: Level, angle: number, houses: HTMLImageElement, scener
     ctx.fill();
     ctx.stroke();
   }
+  foregroundStairs(ctx, angle, level.interior);
   for (const { tile, path, top } of faces) {
     if (!top || !level.walls.some(wall => contains(wall, tile))) continue;
     ctx.fillStyle = '#a4212abd';
@@ -110,10 +120,10 @@ function landscape(level: Level, angle: number, houses: HTMLImageElement, scener
     const p = project(link, world.elevation(link), angle);
     marker(ctx, { x: p.x + 10, y: p.y - 5 }, 9, true);
   }
-  return { buffer, left, top, faces, level, world, angle, ready: houses.complete && scenery.complete };
+  return { buffer, left, top, faces, level, world, angle, ready: Object.values(images).every(image => image.complete) };
 }
 
-export function isometricBoard(canvas: HTMLCanvasElement, houses: HTMLImageElement, scenery: HTMLImageElement) {
+export function isometricBoard(canvas: HTMLCanvasElement, images: Atlases) {
   const ctx = canvas.getContext('2d')!;
   let offset = { x: 0, y: 0 };
   let scale = 1;
@@ -121,7 +131,7 @@ export function isometricBoard(canvas: HTMLCanvasElement, houses: HTMLImageEleme
 
   function paint(level: Level, cursor: Rect, angle: number, origin: Point, pixels: number, brush?: Brush) {
     if (scene?.level !== level || scene.angle !== angle || !scene.ready) {
-      scene = landscape(level, angle, houses, scenery);
+      scene = landscape(level, angle, images);
     }
     const { buffer, left, top, faces } = scene;
     scale = pixels / halfWidth;
@@ -158,8 +168,8 @@ export function isometricBoard(canvas: HTMLCanvasElement, houses: HTMLImageEleme
       ctx.stroke(face.path);
     }
     if (brush && 'kind' in brush) {
-      const prop = props.find(item => item.kind === brush.kind)!;
-      const item = sprite({ ...prop, x: cursor.x, y: cursor.y }, angle, houses, scenery, world.elevation);
+      const prop = { kind: brush.kind, ...dimensions(brush.kind) };
+      const item = sprite({ ...prop, x: cursor.x, y: cursor.y }, angle, images, world.elevation);
       ctx.globalAlpha = .75;
       if (item.size) drawSprite(ctx, item, 0);
     }

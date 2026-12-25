@@ -1,13 +1,13 @@
 import { marker } from './npc.ts';
 import { projectTile, type Camera } from './camera.ts';
 import { type Brush, type Level, type Rect } from './level.ts';
-import { icons } from './palette.ts';
+import { frameFor, type Atlases } from '../icarel/atlas.ts';
 
 const colors = { grass: '#9ec761', sand: '#f1d59b', pier: '#c28a55', stairs: '#e39855' };
 
 // Draw whole areas in plan coordinates. Cost follows the number of edits, not the map dimensions.
 export function overview(ctx: CanvasRenderingContext2D, level: Level, camera: Camera,
-  cursor: Rect, houses: HTMLImageElement, scenery: HTMLImageElement, brush?: Brush) {
+  cursor: Rect, images: Atlases, brush?: Brush) {
   const corner = projectTile(camera, { x: -.5, y: -.5 });
   const a = projectTile(camera, { x: .5, y: -.5 });
   const b = projectTile(camera, { x: -.5, y: .5 });
@@ -17,7 +17,7 @@ export function overview(ctx: CanvasRenderingContext2D, level: Level, camera: Ca
     ctx.fillStyle = color;
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
   }
-  fill({ ...level, x: 0, y: 0 }, colors.sand);
+  fill({ ...level, x: 0, y: 0 }, level.interior === 'house' ? '#c97945' : level.interior ? '#846999' : colors.sand);
   for (const area of level.areas) {
     fill(area, colors[area.surface]);
     if (area.surface !== 'stairs' && area.z) fill(area, 'rgba(86,51,24,' + area.z * .085 + ')');
@@ -47,9 +47,8 @@ export function overview(ctx: CanvasRenderingContext2D, level: Level, camera: Ca
   ctx.restore();
   function object(item: Level['objects'][number]) {
     const p = projectTile(camera, item);
-    const image = item.kind === 'house' || item.kind === 'hall' ? houses : scenery;
-    const columns = image === houses ? 2 : 3;
-    const side = image.width / columns, index = icons[item.kind];
+    const { sheet, columns, index } = frameFor(item.kind);
+    const image = images[sheet], side = image.width / columns;
     const size = Math.max(5, camera.scale * (camera.angle === undefined ? 1 : 3));
     if (side) ctx.drawImage(image, index % columns * side, Math.floor(index / columns) * side,
       side, side, p.x - size / 2, p.y - size * .65, size, size);

@@ -4,20 +4,17 @@ import { projectTile, unproject, useOverview, visibleBounds, type Camera } from 
 import { intersection, local, visibleLevel } from './viewport.ts';
 import { overview } from './overview.ts';
 import type { Point } from '../icarel/map.ts';
-import { icons } from './palette.ts';
-import { compile, contains, type Brush, type Level, type Rect } from './level.ts';
+import { frameFor, loadAtlases } from '../icarel/atlas.ts';
+import { compile, contains, stairwell, type Brush, type Level, type Rect } from './level.ts';
 
 export function board(canvas: HTMLCanvasElement, refresh: () => void) {
   const ctx = canvas.getContext('2d')!;
-  const houses = new Image(), scenery = new Image();
-  houses.onload = scenery.onload = refresh;
-  houses.src = '../icarel/houses.png';
-  scenery.src = '../icarel/scenery.png';
+  const images = loadAtlases('../icarel/', refresh);
   const container = canvas.parentElement!;
   const unit = 64;
   new ResizeObserver(refresh).observe(container);
 
-  const iso = isometricBoard(canvas, houses, scenery);
+  const iso = isometricBoard(canvas, images);
   let last: Level | undefined;
   let world: ReturnType<typeof compile>;
   let cache: { view: Rect; source: Level; visible: Level } | undefined;
@@ -43,7 +40,7 @@ export function board(canvas: HTMLCanvasElement, refresh: () => void) {
     const { angle, scale } = camera;
     detailedIso = false;
     if (useOverview(camera, level)) {
-      overview(ctx, level, camera, cursor, houses, scenery, brush);
+      overview(ctx, level, camera, cursor, images, brush);
       return;
     }
     if (angle !== undefined) {
@@ -77,7 +74,7 @@ export function board(canvas: HTMLCanvasElement, refresh: () => void) {
         ctx.save();
         ctx.translate(x * unit, y * unit);
         ctx.fillStyle = surface === 'grass' ? '#9ec761' : surface === 'pier' ? '#c28a55'
-          : rate ? '#f5bc7e' : '#f1d59b';
+          : level.interior === 'house' ? '#c97945' : level.interior ? '#925e49' : rate ? '#f5bc7e' : '#f1d59b';
         ctx.fillRect(0, 0, unit, unit);
         ctx.fillStyle = 'rgba(86, 51, 24, ' + z * .085 + ')';
         ctx.fillRect(0, 0, unit, unit);
@@ -85,15 +82,20 @@ export function board(canvas: HTMLCanvasElement, refresh: () => void) {
         ctx.lineWidth = 2;
         ctx.strokeRect(0, 0, unit, unit);
         ctx.fillStyle = '#493419';
+        if (level.interior && contains(stairwell, { x, y })) {
+          ctx.fillStyle = '#43253a';
+          ctx.fillRect(0, 0, unit, unit);
+          ctx.fillStyle = '#dc8c59';
+          for (let v = 4; v < unit; v += 16) ctx.fillRect(1, v, unit - 2, 9);
+        }
         if (rate) ctx.fillText(vertical ? (rate > 0 ? '↓' : '↑') : (rate > 0 ? '→' : '←'), 32, 32);
         else if (z) ctx.fillText(String(z), 32, 32);
         const ghost = preview && 'kind' in preview ? preview : undefined;
         const object = ghost ?? level.objects.find(item => item.x === x && item.y === y);
         if (object) {
           if (ghost) ctx.globalAlpha = .72;
-          const image = ['hall', 'house'].includes(object.kind) ? houses : scenery;
-          const columns = image === houses ? 2 : 3;
-          const index = icons[object.kind], side = image.width / columns;
+          const { sheet, columns, index } = frameFor(object.kind);
+          const image = images[sheet], side = image.width / columns;
           if (side) ctx.drawImage(image, index % columns * side, Math.floor(index / columns) * side,
             side, side, 0, 0, unit, unit);
           ctx.globalAlpha = 1;

@@ -1,3 +1,5 @@
+import { mounts, ornaments, wallSlots, type Ornament } from '../icarel/decor.ts';
+import rooms from '../icarel/chiefs-house.json' with { type: 'json' };
 import { appendScenes, readProject, single, type Project } from './project.ts';
 import { editNpc } from './npc.ts';
 import { halfWidth, views, turn, type Point } from '../icarel/map.ts';
@@ -97,7 +99,7 @@ function render() {
   const camera = nav.update(level, rotation);
   paint(level, rect, camera, brush());
   const corner = projectTile(camera, { x: level.width - .5, y: level.height - .5 });
-  button('corner').hidden = corner.x < 0 || corner.y < 0 || corner.x > camera.width || corner.y > camera.height;
+  button('corner').hidden = !!level.interior || corner.x < 0 || corner.y < 0 || corner.x > camera.width || corner.y > camera.height;
   positionHandle(level, corner, rotation, isometric ? camera.scale / halfWidth : camera.scale);
   const bounds = visibleBounds(camera, level);
   document.getElementById('pan')!.hidden = level.width <= viewSize && level.height <= viewSize;
@@ -130,10 +132,50 @@ button('to-start').onclick = () => pan({ x: 0, y: 0 });
 button('to-end').onclick = () => pan({ x: level.width, y: level.height });
 button('to-spawn').onclick = () => pan(level.spawn);
 
+const decorPanel = document.querySelector<HTMLDetailsElement>('#decorations')!;
+const wallSide = select('wall-side');
+function showDecorations() {
+  const room = level.interior;
+  decorPanel.hidden = !room;
+  if (!room) return;
+  const wall = wallSide.selectedIndex;
+  const list = document.getElementById('mounts')!;
+  list.replaceChildren();
+  for (const [i, { slot }] of wallSlots(room, wall).entries()) {
+    const row = document.createElement('label');
+    const icon = document.createElement('span');
+    const choice = document.createElement('select');
+    choice.setAttribute('aria-label', wallSide.value + ' wall decoration ' + (i + 1));
+    choice.add(new Option('Empty', ''));
+    for (const [key, name] of Object.entries(ornaments)) choice.add(new Option(name, key));
+    choice.value = level.decorations?.[slot] ?? '';
+    if (choice.value) {
+      const index = Object.keys(ornaments).indexOf(choice.value);
+      icon.style.backgroundImage = 'url(../icarel/wall-decor.png)';
+      icon.style.backgroundPosition = index % 3 * 50 + '% ' + Math.floor(index / 3) * 50 + '%';
+    }
+    choice.onchange = () => {
+      const decorations = level.decorations?.slice() ?? mounts[room].flat().map(() => null);
+      decorations[slot] = (choice.value || null) as Ornament | null;
+      commit({ ...level, decorations });
+      list.querySelectorAll('select')[i]?.focus({ preventScroll: true });
+    };
+    row.append(icon, choice);
+    list.append(row);
+  }
+}
+function faceWall() {
+  if (!decorPanel.open || !level.interior) return;
+  showDecorations();
+  changeView(true, (4 - wallSide.selectedIndex) % 4 - angle);
+}
+wallSide.onchange = decorPanel.ontoggle = faceWall;
+
 function show(next: Project) {
   hovering = false;
   project = next;
   level = next.scenes[next.active];
+  showDecorations();
   const scenes = select('scene'), destination = select('destination');
   const previous = destination.value;
   scenes.replaceChildren();
@@ -147,6 +189,13 @@ function show(next: Project) {
   destination.disabled = !destination.length;
   if (previous && Number(previous) !== next.active && next.scenes[Number(previous)]) destination.value = previous;
   input('name').value = level.name;
+  button('resize').disabled = !!level.interior;
+  for (const item of tools) {
+    item.disabled = !!level.interior && (item.dataset.tool === 'area' || item.dataset.tool === 'ramp');
+  }
+  if (level.interior && (tool === 'area' || tool === 'ramp')) {
+    Array.from(tools).find(item => item.dataset.tool === 'object')!.click();
+  }
   anchor = undefined;
   if (cursor.x >= level.width || cursor.y >= level.height) cursor = level.spawn;
   status.textContent = '';
@@ -369,6 +418,7 @@ button('export').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
+button('chief-house').onclick = () => commitProject(readProject(structuredClone(rooms)));
 button('import').onclick = () => input('file').click();
 input('file').onchange = async () => {
   const files = Array.from(input('file').files ?? []);

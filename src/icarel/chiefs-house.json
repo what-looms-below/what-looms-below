@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "active": 0,
+  "scenes": [
+    {
+      "version": 1, "name": "Chief's House", "interior": "house",
+      "decorations": ["oars", "hammer", "net", null, "shells", null],
+      "width": 10, "height": 10, "spawn": { "x": 8, "y": 6 },
+      "links": [{ "x": 9, "y": 3, "to": 1 }],
+      "areas": [], "walls": [],
+      "objects": [
+        { "kind": "dresser", "x": 6, "y": 9 },
+        { "kind": "table", "x": 1, "y": 8 },
+        { "kind": "chair", "x": 1, "y": 7 },
+        { "kind": "chairBack", "x": 1, "y": 9 },
+        { "kind": "chest", "x": 1, "y": 0 }
+      ]
+    },
+    {
+      "version": 1, "name": "Coconut Storage", "interior": "cellar",
+      "decorations": ["lantern", "pennant", "saws", "tools", "sail", null, null, null, null],
+      "width": 10, "height": 10, "spawn": { "x": 8, "y": 3 },
+      "links": [{ "x": 9, "y": 3, "to": 0 }],
+      "areas": [], "walls": [],
+      "objects": [
+        { "kind": "workbench", "x": 1, "y": 1 },
+        { "kind": "wreck", "x": 1, "y": 8 },
+        { "kind": "bin", "x": 3, "y": 5 },
+        { "kind": "bin", "x": 3, "y": 3 },
+        { "kind": "bin", "x": 5, "y": 5 },
+        { "kind": "coconut", "x": 4, "y": 8 },
+        { "kind": "coconut", "x": 8, "y": 7 },
+        { "kind": "crab", "x": 7, "y": 4 },
+        { "kind": "crab", "x": 7, "y": 7 },
+        { "kind": "crab", "x": 3, "y": 2 },
+        { "kind": "crab", "x": 2, "y": 6 },
+        { "kind": "crab", "x": 5, "y": 8 }
+      ]
+    }
+  ]
+}

@@ -1,178 +1,323 @@
-import { project, type Point } from './map.ts';
+import { stairPitch } from './entrances.ts';
+import { windowView } from './windows.ts';
+import { wallArt, stone } from './walls.ts';
+import type { Atlases } from './atlas.ts';
+import type { Decorations, Interior } from './decor.ts';
+import { beam, post } from './timber.ts';
+import { halfWidth, project, type Point } from './map.ts';
+import { stairwell } from '../editor/level.ts';
 
 type Context = CanvasRenderingContext2D;
+const unit = halfWidth;
+const span = 10 * unit;
 
 function box(ctx: Context, color: string, x: number, y: number, w: number, h: number) {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
 }
 
-function lantern(ctx: Context, x: number, y: number) {
-  const halo = ctx.createRadialGradient(x, y, 4, x, y, 74);
-  halo.addColorStop(0, '#ffb536b0');
-  halo.addColorStop(1, '#ff972200');
-  ctx.fillStyle = halo;
-  ctx.fillRect(x - 74, y - 74, 148, 148);
-  box(ctx, '#361c29', x - 1, y - 30, 2, 22);
-  box(ctx, '#391e2c', x - 7, y - 10, 14, 21);
-  box(ctx, '#bf6535', x - 5, y - 12, 10, 25);
-  box(ctx, '#ffa631', x - 6, y - 7, 12, 14);
-  box(ctx, '#fff5a8', x - 4, y - 6, 8, 11);
-  box(ctx, '#fffddd', x - 2, y - 4, 4, 9);
-  box(ctx, '#6d342d', x - 7, y + 7, 14, 2);
-}
-
-// The square room has two cutaway walls. Rotate the contents with the map,
-// keeping the back walls on the far edges so the hero is always visible.
-export function drawFloor(ctx: Context, angle: number, grid: boolean) {
-  const center = project({ x: 4.5, y: 4.5 }, 0, angle);
-  ctx.save();
-  ctx.translate(center.x, center.y);
-  const wood = ['#b86842', '#c17949', '#cb8150', '#b86c45', '#d18a51'];
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.transform(side, .5, 0, 1, 0, -140);
-    box(ctx, '#351e2c', 0, -74, 280, 78);
-    for (let i = 0; i < 28; i++) {
-      const x = i * 10;
-      box(ctx, ['#753c38', '#8e4937', '#804239'][i % 3], x, -67, 9, 63);
-      box(ctx, '#a35b3d', x, -67, 1, 63);
-      box(ctx, '#5d3030', x + 5, -63 + i * 13 % 25, 1, 23);
-    }
-    for (const y of [-70, -18, -6]) {
-      box(ctx, '#44212a', 0, y, 280, 7);
-      box(ctx, '#a55737', 0, y, 280, 3);
-      box(ctx, '#e59653', 0, y, 280, 1);
-    }
-    for (let x = 0; x <= 280; x += 70) {
-      box(ctx, '#391f2a', x - 6, -78, 12, 79);
-      box(ctx, '#7b4032', x - 4, -78, 8, 77);
-      box(ctx, '#cb7240', x - 4, -78, 2, 74);
-      for (const y of [-73, -13]) box(ctx, '#242132', x - 6, y, 12, 5);
-    }
-    ctx.restore();
-    ctx.save();
-    ctx.transform(side, -.5, 0, 1, 0, 140);
-    box(ctx, '#36202a', 0, -1, 280, 18);
-    box(ctx, '#824233', 0, 0, 280, 11);
-    for (let x = 0; x < 280; x += 28) box(ctx, '#532730', x, 0, 2, 11);
-    ctx.restore();
+// All floor decoration is in plan coordinates, in pixels from the rear corner.
+function dirt(ctx: Context) {
+  // Stable earth mottling, scuffs and small stone clusters in plan space.
+  let seed = 7243;
+  function sample(limit: number) {
+    seed = seed * 16807 % 2147483647;
+    return Math.floor(seed / 2147483647 * limit);
   }
   ctx.save();
-  ctx.transform(1, .5, -1, .5, 0, -140);
-  box(ctx, '#67332d', 0, 0, 280, 280);
-  for (let row = 0; row < 20; row++) {
-    for (let x = 0; x < 280;) {
-      const length = Math.min(280 - x, x ? 70 : 14 + (row * 28) % 70);
-      const y = row * 14;
-      box(ctx, wood[(row * 7 + x / 14) % wood.length], x + 1, y, length - 1, 13);
-      box(ctx, '#ffbc68', x + 1, y, length - 1, 1);
-      box(ctx, '#713930', x + 3, y + 6, 2, 2);
-      if (length > 20) box(ctx, '#8a44377a', x + 10, y + 3 + row % 7, length - 16, 1);
+  ctx.beginPath();
+  ctx.rect(0, 0, span, span);
+  ctx.clip();
+  box(ctx, '#92604f', 0, 0, span, span);
+  for (let i = 0; i < 460; i++) {
+    const x = sample(span), y = sample(span);
+    const color = ['#d58c5524','#673e5029','#e5936024','#63374822'][sample(4)];
+    for (let j = 0; j < 5; j++) {
+      box(ctx, color, x + sample(9) - 6, y + j * 2, 4 + sample(16), 2);
+    }
+  }
+  for (let i = 0; i < 1200; i++) {
+    const x = sample(span), y = sample(span);
+    box(ctx, i % 2 ? '#52283a69' : '#f2b36f66', x, y, 1 + sample(3), 1);
+    if (i % 23 === 0) {
+      box(ctx, '#57333c', x, y, 4, 3);
+      box(ctx, '#b88262', x, y, 3, 2);
+      box(ctx, '#eab076', x, y, 2, 1);
+      box(ctx, '#673d3c', x + 5, y - 2, 2, 2);
+    }
+  }
+  ctx.restore();
+}
+
+function flooring(ctx: Context) {
+  const tones = ['#ba5936', '#d97540', '#c56638', '#ba542f', '#d36b38'];
+  const row = 10;
+  box(ctx, '#6a2931', 0, 0, span, span);
+  for (let y = 0; y < span; y += row) {
+    for (let x = 0; x < span;) {
+      const length = Math.min(span - x, x ? 70 : 14 + (y * 7 / 5) % 70);
+      const seed = x * 7 + y * 13 + y / row;
+      box(ctx, tones[seed % tones.length], x + 1, y + 1, length - 1, row - 1);
+      box(ctx, '#f39454', x + 1, y + 1, length - 2, 1);
+      for (let i = 0; i < 4; i++) {
+        const offset = (seed + i * 19) % (length - 6);
+        box(ctx, i % 2 ? '#461d3e44' : '#ffcb8f38', x + 2 + offset,
+          y + 3 + (seed + i * 7) % (row - 4), (length - offset) / 2, 1);
+      }
       x += length;
     }
   }
-  for (let i = 0; i < 6; i++) {
-    box(ctx, '#38142118', i * 4, i * 4, 280 - i * 4, 4);
-    box(ctx, '#38142118', i * 4, i * 4, 4, 280 - i * 4);
-  }
-  if (grid) {
-    ctx.strokeStyle = '#fff4bdab';
-    for (let x = 0; x < 280; x += 28) {
-      for (let y = 0; y < 280; y += 28) ctx.strokeRect(x, y, 28, 28);
-    }
-  }
-  ctx.restore();
-  for (const side of [-1, 1]) {
-    for (const x of [70, 210]) lantern(ctx, side * x, -183 + x / 2);
-  }
-  ctx.restore();
 }
 
-function coconut(ctx: Context, x: number, y: number, sliced: boolean) {
-  const colors = ['#351d28', '#73402a', '#a76232', sliced ? '#fff1be' : '#c18140'];
-  for (const [i, color] of colors.entries()) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y - i, 8 - i, 8 - i * 1.5, 0, 0, 2 * Math.PI);
-    ctx.fill();
-  }
-  if (sliced) box(ctx, '#d7b988', x - 3, y - 4, 6, 3);
-  else {
-    for (const [dx, dy] of [[-2,-5],[1,-5],[0,-2]]) box(ctx, '#442127', x + dx, y + dy, 2, 2);
-  }
-}
-
-export function drawBin(ctx: Context, point: Point, fade: boolean) {
+function rug(ctx: Context) {
+  const ivory = '#ffdf9a', coral = '#da4936', blue = '#126576';
   ctx.save();
-  ctx.translate(point.x, point.y);
-  if (fade) ctx.globalAlpha = .45;
+  ctx.translate(140, 140);
   for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.transform(side, -.5, 0, 1, 0, 12);
-    box(ctx, '#321e28', 0, -22, 24, 23);
-    for (let x = 1; x < 24; x += 6) {
-      box(ctx, side < 0 ? '#de8b42' : '#a65133', x, -20, 5, 19);
+    for (let y = -79; y < 80; y += 6) box(ctx, ivory, side * 81 - 4, y, 8, 3);
+  }
+  box(ctx, '#063a55', -80, -80, 160, 160);
+  box(ctx, blue, -78, -78, 156, 156);
+  for (const side of [-1, 1]) {
+    for (const x of [44, 71]) {
+      box(ctx, coral, side * x - 3, -78, 6, 156);
+      for (let y = -77; y < 78; y += 9) box(ctx, ivory, side * x - 1, y, 2, 3);
     }
-    box(ctx, '#58302b', 0, -6, 24, 4);
-    ctx.restore();
+    for (let y = -78; y < 78; y += 3) {
+      const wave = Math.round(Math.sin(y * Math.PI / 19) * 2) * 3;
+      box(ctx, ivory, side * (58 + wave) - 3, y, 6, 3);
+    }
   }
-  for (const [x, y] of [[0,-30],[-11,-25],[12,-25],[-17,-19],[0,-19],[16,-18],[-6,-14],[7,-14]]) {
-    coconut(ctx, x, y, x === 7);
-  }
-  for (const side of [-1, 1]) {
+  for (const y of [-56, 0, 56]) {
     ctx.save();
-    ctx.transform(side, -.5, 0, 1, 0, -5);
-    box(ctx, '#48202a', 0, -5, 25, 7);
-    box(ctx, side < 0 ? '#eb9b49' : '#aa5532', 0, -4, 25, 4);
-    box(ctx, '#ffd578', 0, -5, 25, 1);
+    ctx.translate(0, y);
+    ctx.rotate(Math.PI / 4);
+    const radius = y ? 9 : 23;
+    for (const [i, color] of [ivory, coral, blue, ivory].entries()) {
+      const r = radius * (1 - i * .26);
+      box(ctx, color, -r, -r, r * 2, r * 2);
+    }
     ctx.restore();
   }
+  for (let y = -78; y < 80; y += 3) box(ctx, '#ffe59216', -79, y, 158, 1);
   ctx.restore();
 }
 
-const colonies = [[2,3], [4,2.5], [6.8,2], [8,3.7], [5,4], [3,5], [6.3,5.8], [2,8], [5.4,8.4], [8.6,7]];
-const shell = [
-  ' ##  #   #  ## ',
-  '#r# #w# #w# #r#',
-  '#ro##k###k##or#',
-  ' ##oroooooro## ',
-  '  #rohhhoorr#  ',
-  '  #rrrooorrr#  ',
-  ' #r#rrrrrrr#r# ',
-  '#r# #ddddd# #r#',
-  ' #   #####   # ',
-];
-const palette: Record<string, string> = {
-  '#': '#44182d', r: '#e43928', o: '#ff832d', h: '#ffca64', d: '#aa232b', w: '#fff2ca', k: '#241522',
-};
+function threshold(ctx: Context) {
+  ctx.save();
+  ctx.translate(0, 182);
+  ctx.scale(1, .72);
+  ctx.translate(0, -182);
+  box(ctx, '#432636', 255, 154, 25, 56);
+  box(ctx, '#007e81', 256, 155, 20, 54);
+  box(ctx, '#ffb24c', 258, 157, 16, 50);
+  for (let y = 158; y < 206; y += 4) box(ctx, '#ffe08a', 259, y, 14, 2);
+  box(ctx, '#ffc35d', 277, 153, 5, 58);
+  ctx.restore();
+}
 
-export function swarm(ctx: Context, angle: number, time: number) {
-  return colonies.map(([x, y], i) => {
-    const phase = i * 4 + time * (1.2 + i % 3 * .26);
-    const step = Math.sin(phase);
-    const p = project({ x: x + step * .48, y: y - step * .33 }, 0, angle);
-    return { ...p, draw() {
+function walls(ctx: Context, angle: number, room: Interior, images: Atlases, decorations?: Decorations) {
+  const cellar = room === 'cellar';
+  // Wall order around the perimeter: oars, net, entrance, plain rear.
+  for (const side of [-1, 1]) {
+    const wall = ((side === -1 ? 0 : 1) - angle + 4) % 4;
+    ctx.save();
+    ctx.transform(1, side * .5, 0, 1, side < 0 ? -span : 0, side < 0 ? 0 : -span / 2);
+    wallArt(ctx, images, room, wall, side, span, decorations);
+    ctx.restore();
+    ctx.save();
+    ctx.transform(side, -.5, 0, 1, 0, span / 2);
+    box(ctx, cellar ? '#55343c' : '#713338', 0, 0, span, 10);
+    for (let x = 0; x < span; x += unit) box(ctx, cellar ? '#704436' : '#a54731', x, 0, unit - 2, 7);
+    ctx.restore();
+  }
+}
+
+function framing(ctx: Context, angle: number) {
+  const corner = { x: 0, y: -span / 2 };
+  for (const side of [-1, 1]) {
+    const wall = ((side < 0 ? 0 : 1) - angle + 4) % 4;
+    const foot = (distance: number) => ({ x: side * distance, y: corner.y + distance / 2 });
+    const cap = (distance: number) => ({ x: side * distance, y: foot(distance).y - 90 });
+    beam(ctx, cap(0), cap(span), 14);
+    beam(ctx, foot(0), foot(span), 6);
+    // The source strips have a support 40% of the way along each wall.
+    const middle = wall < 2 ? (side < 0 ? .6 : .4) : .5;
+    post(ctx, foot(span * middle), 96, 10);
+    post(ctx, foot(span), 96, 13);
+  }
+  post(ctx, corner, 97, 14);
+}
+
+function stairs(ctx: Context, angle: number, cellar: boolean) {
+  const left = stairwell.x, right = left + stairwell.width, end = stairwell.height;
+  const at = (x: number, y: number, z: number) => project({ x: x - 5, y: y - 5 }, z, angle);
+  function face(color: string, ...points: Point[]) {
+    ctx.beginPath();
+    for (const p of points) ctx.lineTo(p.x, p.y);
+    ctx.closePath();
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.fill();
+    ctx.stroke();
+  }
+  function railing() {
+    const rail = (y: number, height: number) => at(left, y, (cellar ? (end - y) * stairPitch : 0) + height);
+    for (let i = 1; i < 6; i++) post(ctx, rail(i * end / 6, 0), 29, 3);
+    beam(ctx, rail(0, .24), rail(end, .24), 4);
+    beam(ctx, rail(0, 1), rail(end, 1), 8);
+    for (const y of [0, end]) post(ctx, rail(y, 0), 33, 7);
+  }
+  if (cellar && angle < 2) railing();
+  const steps = 10;
+  const depth = end / steps;
+  const rise = depth * stairPitch;
+  function masonry() {
+    const side = angle === 0 || angle === 1 ? right : left;
+    function support(base: Point, tip: Point, sloped: boolean) {
+      const dx = tip.x - base.x;
       ctx.save();
-      ctx.translate(Math.round(p.x), Math.round(p.y));
-      ctx.fillStyle = '#42183166';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      const stride = Math.round(Math.sin(phase * 9));
-      for (const side of [-1, 1]) {
-        for (let leg = 0; leg < 3; leg++) {
-          const left = side * (6 + leg * 3);
-          box(ctx, '#44182d', left - 2, -6, 4, 7 + stride * side);
-          box(ctx, '#f14c2b', left - 1, -6, 2, 5 + stride * side);
+      ctx.transform(Math.sign(dx), (tip.y - base.y) / Math.abs(dx), 0, 1, base.x, base.y);
+      if (sloped) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        for (let i = 0; i < steps; i++) {
+          const y = -(steps - i) * rise * unit;
+          ctx.lineTo(i * depth * unit, y);
+          ctx.lineTo((i + 1) * depth * unit, y);
         }
+        ctx.lineTo(Math.abs(dx), 0);
+        ctx.clip();
       }
-      shell.forEach((row, v) => {
-        for (let u = 0; u < row.length; u++) {
-          if (row[u] !== ' ') box(ctx, palette[row[u]], u * 2 - 15, v * 2 - 20, 2, 2);
-        }
-      });
+      stone(ctx, Math.abs(dx), end * stairPitch * unit, sloped ? 1 : 0);
+      if (base.x < tip.x) box(ctx, '#24113040', 0, -end * stairPitch * unit, Math.abs(dx), end * stairPitch * unit);
       ctx.restore();
-    } };
-  });
+    }
+    support(at(side, 0, 0), at(side, end, 0), true);
+    if (angle === 1 || angle === 2) support(at(left, 0, 0), at(right, 0, 0), false);
+  }
+  const rear = angle === 1 || angle === 2;
+  if (cellar && !rear) masonry();
+  if (!cellar) {
+    // Clip the below-floor geometry at the lip. The near floor occludes the
+    // lower steps, while the far jambs reveal the depth of the shaft.
+    ctx.save();
+    const opening = [at(left, 0, 0), at(right, 0, 0), at(right, end, 0), at(left, end, 0)];
+    face('#170e23', ...opening);
+    ctx.clip();
+    for (let i = 0; i < opening.length; i++) {
+      const a = opening[i], b = opening[(i + 1) % opening.length];
+      if (a.x > b.x) continue;
+      for (let row = 0; row < 5; row++) {
+        const lower = (p: Point, dy: number) => ({ x: p.x, y: p.y + row * 8 + dy });
+        face(['#763033','#562334','#411d31','#30152a','#211025'][row],
+          lower(a, 0), lower(b, 0), lower(b, 6), lower(a, 6));
+      }
+    }
+  }
+  for (let i = 0; i < steps; i++) {
+    const step = angle === 1 || angle === 2 ? steps - i - 1 : i;
+    const a = step * end / steps, b = (step + 1) * end / steps;
+    const drop = depth * .52;
+    const z = cellar ? (end - a) * stairPitch : -(steps - step) * drop;
+    const color = cellar ? '#e5944e' : ['#160e26','#1d1329','#28152a','#35192b','#492134',
+      '#622938','#843935','#a74e34','#cc7038','#f2a94f'][step];
+    if (!cellar && (angle === 1 || angle === 2)) {
+      face('#42192a', at(left, b, z), at(right, b, z), at(right, b, z + drop), at(left, b, z + drop));
+    }
+    if (cellar && (angle === 0 || angle === 3)) {
+      face('#54395e', at(left, b, z), at(right, b, z), at(right, b, z - rise), at(left, b, z - rise));
+      face('#703228', at(left, b, z), at(right, b, z), at(right, b, z - .1), at(left, b, z - .1));
+    }
+    face(color, at(left, a, z), at(right, a, z), at(right, b, z), at(left, b, z));
+    if (cellar) {
+      const side = angle === 0 || angle === 1 ? right : left;
+      face('#843e2b', at(side, a, z), at(side, b, z), at(side, b, z - .1), at(side, a, z - .1));
+      for (const x of [left + .14, right - .14]) {
+        const pin = at(x, a + depth / 2, z);
+        box(ctx, '#502431', Math.round(pin.x), Math.round(pin.y), 2, 2);
+      }
+    }
+    const edge = cellar ? b : a;
+    const inset = cellar ? -.04 : .04;
+    face(cellar || step > 7 ? '#ffc564' : step > 4 ? '#b45634' : '#602636',
+      at(left, edge, z), at(right, edge, z), at(right, edge + inset, z), at(left, edge + inset, z));
+  }
+  if (!cellar) {
+    ctx.restore();
+    // Raised edging separates the cutout from the surrounding planks.
+    for (const x of [left, right]) beam(ctx, at(x, 0, 0), at(x, end, 0), 6);
+    beam(ctx, at(left, end, 0), at(right, end, 0), 5);
+  }
+  if (cellar && rear) masonry();
+  if (!cellar || angle >= 2) railing();
+}
+
+export function drawFloor(ctx: Context, angle: number, grid: boolean,
+    interior: Interior, images: Atlases, decorations?: Decorations) {
+  const center = project({ x: 4.5, y: 4.5 }, 0, angle);
+  const cellar = interior === 'cellar';
+  ctx.save();
+  ctx.translate(center.x, center.y);
+  walls(ctx, angle, interior, images, decorations);
+  ctx.save();
+  ctx.transform(1, .5, -1, .5, 0, 0);
+  ctx.rotate(angle * Math.PI / 2);
+  ctx.translate(-span / 2, -span / 2);
+  if (cellar) dirt(ctx);
+  else {
+    flooring(ctx);
+    rug(ctx);
+    threshold(ctx);
+  }
+  ctx.globalCompositeOperation = 'screen';
+  for (const offset of [0, 12, 24]) {
+    const x = cellar ? 228 + offset : 0;
+    const y = cellar ? 0 : 191 + offset;
+    box(ctx, '#ffb62e42', x, y, cellar ? 10 : 204, cellar ? 217 : 10);
+    box(ctx, '#ffdb5422', x, y, cellar ? 10 : 125, cellar ? 140 : 10);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // Narrow contact shadows follow the two visible walls around the cutaway.
+  ctx.save();
+  ctx.translate(span / 2, span / 2);
+  ctx.rotate(-angle * Math.PI / 2);
+  ctx.translate(-span / 2, -span / 2);
+  for (const width of [18, 10, 5]) {
+    box(ctx, '#34102d26', 0, 0, span, width);
+    box(ctx, '#34102d26', 0, 0, width, span);
+  }
+  ctx.restore();
+  if (grid) {
+    ctx.strokeStyle = '#fff4bd88';
+    for (let x = 0; x < span; x += unit) {
+      for (let y = 0; y < span; y += unit) ctx.strokeRect(x, y, unit, unit);
+    }
+  }
+  ctx.restore();
+  if (!cellar) framing(ctx, angle);
+  if (!cellar || angle !== 1) stairs(ctx, angle, cellar);
+  ctx.restore();
+}
+
+// From the southeast the entire flight is between the viewer and the room.
+export function foregroundStairs(ctx: Context, angle: number, room?: Interior) {
+  if (room !== 'cellar' || angle !== 1) return;
+  const center = project({ x: 4.5, y: 4.5 }, 0, angle);
+  ctx.save();
+  ctx.translate(center.x, center.y);
+  stairs(ctx, angle, true);
+  ctx.restore();
+}
+
+export function windows(ctx: Context, angle: number, images: Atlases, time: number) {
+  const center = project({ x: 4.5, y: 4.5 }, 0, angle);
+  for (const side of [-1, 1]) {
+    const wall = ((side < 0 ? 0 : 1) - angle + 4) % 4;
+    if (wall > 1) continue;
+    ctx.save();
+    ctx.translate(center.x, center.y);
+    ctx.transform(1, side * .5, 0, 1, side < 0 ? -span : 0, side < 0 ? 0 : -span / 2);
+    windowView(ctx, images, wall === 0, time);
+    ctx.restore();
+  }
 }

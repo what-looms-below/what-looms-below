@@ -1,7 +1,7 @@
 import { ground } from '../icarel/terrain.ts';
 import { catalog, type ObjectKind, type Surface } from './level.ts';
 
-export const icons = { hall: 0, house: 2, palm: 0, banana: 1, bush: 2, stall: 3, well: 4, crates: 7, tree: 8 };
+import { frameFor } from '../icarel/atlas.ts';
 
 function surfaceIcon(surface: Surface) {
   const tile = document.createElement('canvas');
@@ -16,11 +16,9 @@ function surfaceIcon(surface: Surface) {
 
 function objectIcon(kind: ObjectKind) {
   const icon = document.createElement('span');
-  const building = kind === 'hall' || kind === 'house';
-  const columns = building ? 2 : 3;
-  const index = icons[kind];
+  const { columns, index, sheet } = frameFor(kind);
   const step = 100 / (columns - 1);
-  icon.style.backgroundImage = 'url(../icarel/' + (building ? 'houses' : 'scenery') + '.png)';
+  icon.style.backgroundImage = 'url(../icarel/' + sheet + '.png)';
   icon.style.backgroundSize = columns * 100 + '%';
   icon.style.backgroundPosition = index % columns * step + '% ' + Math.floor(index / columns) * step + '%';
   return icon;

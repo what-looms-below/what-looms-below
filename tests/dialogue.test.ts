@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chief, conversation, looks, nearby } from '../src/icarel/dialogue.ts';
-import { allowed, elevation, start } from '../src/icarel/map.ts';
+import { locationAt } from '../src/icarel/locations.ts';
+import { allowed, elevation, start, project, walk } from '../src/icarel/map.ts';
 import { blank, validate, compile } from '../src/editor/level.ts';
 import { resizeLevel } from '../src/editor/resize.ts';
 import { visibleLevel } from '../src/editor/viewport.ts';
@@ -12,6 +13,17 @@ test('Chief Gourd is on the cottage landing and in reach from the stairs', () =>
   assert.ok(allowed(chief, chief));
   assert.equal(nearby([chief], start, elevation), undefined);
   assert.equal(nearby([chief], { x: 8, y: 4 }, elevation), chief);
+});
+
+test('the chief stands clear of the route from the stairs to the cottage', () => {
+  const town = locationAt(0);
+  const door = town.links[0];
+  assert.ok(project(chief, 1, 0).x < project(door, 1, 0).x - 30);
+  const top = walk({ x: 8.6, y: door.y }, { x: -1, y: 0 }, 8.6 - door.x, town.canMove);
+  assert.ok(Math.abs(top.x - door.x) < .001);
+  assert.equal(nearby([chief], top, elevation), chief);
+  assert.equal(town.exit(top, false), undefined);
+  assert.equal(town.exit(top, true), door);
 });
 
 test('payment and refusal preserve the offer, acceptance changes only this speaker', () => {

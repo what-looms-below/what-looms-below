@@ -1,5 +1,6 @@
+import { validDecorations, type Decorations, type Interior } from '../icarel/decor.ts';
 import { looks, type Npc } from '../icarel/dialogue.ts';
-import { props, type Point, type Prop, type Kind } from '../icarel/map.ts';
+import { dimensions, type Point, type Prop, type Kind } from '../icarel/map.ts';
 
 export const maxSize = 500;
 export const maxHeight = 4;
@@ -7,6 +8,8 @@ export const directions = ['left', 'right', 'up', 'down'] as const;
 export type Direction = typeof directions[number];
 export type ObjectKind = Exclude<Kind, 'boat'>;
 export const catalog = {
+  table: 'Table', chair: 'Chair', chairBack: 'Chair (reverse)', chest: 'Chest',
+  bin: 'Coconut bin', dresser: 'Wine dresser', workbench: 'Coconut workbench', wreck: 'Broken boat', coconut: 'Coconut', crab: 'Coconut crab',
   stall: 'Market stall', hall: 'Sun hall', house: 'House', well: 'Well', crates: 'Crates',
   palm: 'Palm', banana: 'Banana tree', bush: 'Bush', tree: 'Tree',
 } satisfies Record<ObjectKind, string>;
@@ -20,7 +23,12 @@ export type Area = Rect & (
   { surface: 'stairs'; low: number; high: number; uphill: Direction }
 );
 export interface SceneLink extends Point { to: number }
+export const stairLanding = { x: 8, y: 3 };
+export const frontDoor = { x: 9, y: 6 };
+export const stairwell = { x: 8, y: 0, width: 2, height: 3 };
 export interface Level {
+  interior?: Interior;
+  decorations?: Decorations;
   links?: SceneLink[];
   version: 1;
   name: string;
@@ -99,13 +107,13 @@ export function compile(level: Level) {
     return cell.z + (cell.rate ?? 0) * (cell.vertical ? point.y - y : point.x - x);
   }
   const objects: Prop[] = level.objects.map(object => {
-    const { width, radius } = props.find(prop => prop.kind === object.kind)!;
+    const { width, radius } = dimensions(object.kind);
     return { ...object, width, radius };
   });
   function obstructed(point: Point) {
     const rounded = { x: Math.round(point.x), y: Math.round(point.y) };
-    return level.walls.some(wall => contains(wall, rounded)) ||
-      objects.some(prop => Math.abs(prop.x - point.x) < prop.radius + .18 &&
+    return (!!level.interior && contains(stairwell, rounded)) || level.walls.some(wall => contains(wall, rounded)) ||
+      objects.some(prop => prop.radius > 0 && Math.abs(prop.x - point.x) < prop.radius + .18 &&
         Math.abs(prop.y - point.y) < prop.radius + .18);
   }
   const npcs = level.npcs ?? [];
@@ -160,6 +168,13 @@ export function validate(value: unknown): Level {
     requireValid(integer(rect.width, 1, width - rect.x) && integer(rect.height, 1, height - rect.y),
       'Rectangle outside the level.');
   }
+  if (level.interior !== undefined) {
+    requireValid(level.interior === 'house' || level.interior === 'cellar', 'Unknown room.');
+    requireValid(width === 10 && height === 10 && level.areas?.length === 0,
+      'The house and cellar use fixed 10×10 floors. Edit objects, walls and links instead.');
+  }
+  requireValid(level.decorations === undefined || (level.interior && validDecorations(level.interior, level.decorations)),
+    'Invalid wall decorations for this room.');
   checkPoint(level.spawn);
   for (const list of [level.areas, level.objects, level.walls]) {
     requireValid(Array.isArray(list) && list.length <= 1024, 'Expected arrays of up to 1024 areas, walls and objects each.');
@@ -179,6 +194,7 @@ export function validate(value: unknown): Level {
   const occupied = new Set<number>();
   for (const object of level.objects) {
     checkPoint(object);
+    requireValid(!level.interior || !contains(stairwell, object), 'Keep the stairwell clear.');
     const index = object.y * width + object.x;
     requireValid(typeof object.kind === 'string' && Object.hasOwn(catalog, object.kind), 'Unknown object.');
     requireValid(!occupied.has(index), 'There is already an object here.');

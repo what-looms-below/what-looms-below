@@ -13,6 +13,7 @@
       <a href="./">← Dev tools</a>
       <h1>Level editor<span>.</span></h1>
       <button id="new">New level</button>
+      <button id="chief-house">Chief's House</button>
       <button id="import">Import JSON</button>
       <input hidden id="file" type="file" multiple accept=".json,application/json">
       <button id="export">Export JSON</button>
@@ -22,6 +23,13 @@
       <aside>
         <div class="pair"><label>Scene<select id="scene"></select></label><button id="add-scene">+ Scene</button></div>
         <label>Level name<input id="name" maxlength="80" required></label>
+        <details id="decorations" hidden>
+          <summary>Wall decorations</summary>
+          <label>Wall<select id="wall-side">
+            <option>West</option><option>North</option><option>East</option><option>South</option>
+          </select></label>
+          <div id="mounts"></div>
+        </details>
         <fieldset>
           <legend>Tools</legend>
           <div class="tools">

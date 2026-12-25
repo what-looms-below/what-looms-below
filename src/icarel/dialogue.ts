@@ -29,12 +29,12 @@ const offer = [
   { label: 'No', next: 4 },
 ];
 export const chief: Npc = {
-  x: 7.4, y: 3.55, name: 'Chief Gourd', look: 'Dwarf',
+  x: 6.72, y: 4.65, name: 'Chief Gourd', look: 'Dwarf',
   lines: [
     { text: 'Ahoy, {player}! Have you got a moment? Crabs have taken over my coconut storeroom. Can you help me clear them out?',
       replies: [...offer, { label: 'How much does it pay?', next: 1 }] },
     { text: 'A dozen coconuts. I’ll even crack the first one open for you. Deal?', replies: offer },
-    { text: 'Thank you, {player}! The door behind me is unlocked. Mind those pincers!', replies: [] },
+    { text: 'Thank you, {player}! The door beside me is unlocked. Mind those pincers!', replies: [] },
     { text: 'How did it go, {player}? Have you cleared the crabs out of my coconut storeroom yet?',
       replies: [{ label: 'Yes', next: null, disabled: true }, { label: 'No', next: 5 }] },
     { text: 'Fair enough. Come back if you change your mind. I’ll keep the lid on the barrel until then.', replies: [] },

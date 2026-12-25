@@ -101,8 +101,8 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
     try {
       const next = locationAt(link.to, adventure);
       await scene.enter(next);
-      if (!adventure && next.indoor) outside = position;
-      position = !adventure && !next.indoor ? outside : next.spawn;
+      if (!adventure && !place.indoor) outside = position;
+      position = next.arrival(place.interior, outside);
       place = next;
       labelScene();
       status.hidden = true;
@@ -133,7 +133,7 @@ export async function play(root: HTMLElement, name: string, appearance: SpriteAp
       prompt.querySelector('strong')!.textContent = active?.name ?? '';
       rotate.textContent = active ? '↷' : 'E ↷';
     }
-    const point = scene.draw(position, direction, frame, reduced.matches ? 0 : performance.now() / 1000, active);
+    const point = scene.draw(position, direction, frame, reduced.matches ? 0 : performance.now() / 1000, active, link);
     if (point) {
       const margin = prompt.offsetWidth / 2;
       const left = point.x * canvas.clientWidth / canvas.width;

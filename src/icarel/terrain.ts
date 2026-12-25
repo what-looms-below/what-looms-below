@@ -1,3 +1,5 @@
+import { stoneStep } from './stone-steps.ts';
+import { dock } from './dock.ts';
 import { halfHeight, halfWidth, project, rise, turn, tile as villageTile, type Point } from './map.ts';
 
 import type { Cell, World } from '../editor/level.ts';
@@ -21,6 +23,51 @@ function polygon(ctx: Context, color: string, ...points: Point[]) {
   ctx.fill();
   ctx.strokeStyle = color;
   ctx.stroke();
+}
+
+function earthBank(ctx: Context, a: Point, b: Point, drop: number, green: boolean, seed: number) {
+  const sunny = a.y < b.y;
+  const soil = sunny ? ['#673a3a','#975039','#b86a42','#d78b52'] : ['#432d43','#683940','#884737','#a85a40'];
+  ctx.save();
+  ctx.transform(1, (a.y - b.y) / (a.x - b.x), 0, 1, b.x, b.y);
+  const width = Math.round(a.x - b.x);
+  ctx.beginPath();
+  ctx.rect(0, 0, width, drop);
+  ctx.clip();
+  ctx.fillStyle = soil[2];
+  ctx.fillRect(0, 0, width, drop);
+  for (let x = 0; x < width; x++) {
+    const n = noise(seed, x);
+    const lip = green ? 2 + Math.floor(n * 5 + 2 * Math.sin(x * .5)) : 1;
+    ctx.fillStyle = soil[1];
+    ctx.fillRect(x, drop - 4 - n * 4, 1, 9);
+    ctx.fillStyle = soil[0];
+    ctx.fillRect(x, 0, 1, lip + 2 + n * 2);
+    ctx.fillRect(x, drop - 2, 1, 2);
+    if (green) {
+      ctx.fillStyle = n < .45 ? '#497030' : '#638825';
+      ctx.fillRect(x, 0, 1, lip);
+      ctx.fillStyle = '#91b92b';
+      ctx.fillRect(x, 0, 1, Math.max(1, lip - 2));
+    }
+    for (let y = lip + 3; y < drop - 2; y += 3) {
+      ctx.fillStyle = noise(seed + x, y) > .5 ? soil[3] : soil[1];
+      ctx.fillRect(x, y, 1 + n * 2, 1);
+    }
+  }
+  // Faceted stones of varying size embedded in the soil.
+  for (let i = 0; i < drop / 4; i++) {
+    const w = 3 + Math.floor(noise(i + seed, 7) * Math.min(6, width - 3));
+    const x = Math.floor(noise(i, seed) * (width - w + 1));
+    const y = Math.floor(7 + noise(seed + i, 42) * (drop - 9));
+    ctx.fillStyle = soil[0];
+    ctx.fillRect(x, y, w, 4);
+    ctx.fillStyle = sunny ? '#a97562' : '#774f51';
+    ctx.fillRect(x + 1, y - 1, w - 1, 4);
+    ctx.fillStyle = sunny ? '#e2ab76' : '#b77a61';
+    ctx.fillRect(x + 2, y - 1, w - 2, 1);
+  }
+  ctx.restore();
 }
 
 function paintOcean() {
@@ -74,6 +121,7 @@ export function ground(ctx: Context, angle: number, grid: boolean, x: number, y:
   const surface = cell?.surface ?? (y < 0 || x > 15 ? (shore ? 'beach' : 'surf') : 'grass');
   const z = cell?.z ?? (surface === 'grass' ? 0 : -1);
   const at = (u: number, v: number, height: number) => project({ x: x + u, y: y + v }, height, angle);
+  const villageSteps = surface === 'stairs' && tile === villageTile;
   const count = surface === 'stairs' ? 4 : surface === 'pier' ? 5 : 1;
   for (let i = 0; i < count; i++) {
     const vertical = cell?.vertical;
@@ -82,7 +130,8 @@ export function ground(ctx: Context, angle: number, grid: boolean, x: number, y:
     const left = step / count - .5;
     const right = left + 1 / count;
     const rate = cell?.rate ?? (x === 8 ? -1 : -2 / 3);
-    const h = surface === 'stairs' ? z + (left + right) * rate / 2 : z;
+    // Finish each village tread with a full exposed riser at its downhill edge.
+    const h = villageSteps ? z + left * rate : surface === 'stairs' ? z + (left + right) * rate / 2 : z;
     const points = vertical ? [at(-.5, left, h), at(.5, left, h), at(.5, right, h), at(-.5, right, h)]
       : [at(left, -.5, h), at(right, -.5, h), at(right, .5, h), at(left, .5, h)];
     const p = at((left + right) / 2, 0, h);
@@ -99,21 +148,43 @@ export function ground(ctx: Context, angle: number, grid: boolean, x: number, y:
       const drop = Math.round((h - base) * rise);
       if (drop <= 0) continue;
       const light = a.y < b.y;
+      if (villageSteps) {
+        // Only the two exposed flanks need a bank. The stones themselves
+        // supply the risers, including the seams between adjacent tiles.
+        if (!side && neighbor?.surface !== 'stairs') {
+          // Adjacent strips share their edges. A dark stroke here would
+          // divide continuous earth into vertical columns.
+          earthBank(ctx, a, b, drop, false, (x * 4 + step) * 71 + y * 31 + edge);
+          polygon(ctx, light ? '#996c51' : '#714841', a, b,
+            { x: b.x, y: b.y + 3 }, { x: a.x, y: a.y + 4 });
+        }
+        continue;
+      }
       const wall = surface === 'pier' ? '#73372d' : surface === 'stairs' ? '#ae8471' : light ? '#947c85' : '#655975';
       const face = [a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop }];
       polygon(ctx, wall, ...face);
       record?.({ x, y }, face, false);
       if (surface === 'pier') continue;
+      if (surface !== 'stairs') {
+        earthBank(ctx, a, b, drop, green, x * 71 + y * 31 + edge);
+        continue;
+      }
       for (let k = 0; k < drop - 4; k += 6) {
         for (let j = 0; j < a.x - b.x; j++) {
           const t = j / (a.x - b.x);
           const stripe = Math.floor((j + k) / 8);
           ctx.fillStyle = (light ? ['#cfaca0','#e1b99c','#b28d86'] : ['#82728b','#968092','#726880'])[Math.floor(noise(x + stripe, y + k) * 3)];
           if (j === 0 || (j + k) % 8 === 0) ctx.fillStyle = wall;
-          if (green && k < noise(j + x, y) * 9) ctx.fillStyle = j % 3 ? '#567a32' : '#98c338';
           ctx.fillRect(a.x - j, Math.round(a.y + (b.y - a.y) * t) + k, 1, Math.min(5, drop - k));
         }
       }
+    }
+    if (villageSteps) {
+      polygon(ctx, '#654237', ...points);
+      stoneStep(ctx, points, x * count + step, y,
+        tile(x, y - 1)?.surface !== 'stairs', tile(x, y + 1)?.surface !== 'stairs',
+        Math.abs(rate) * rise / count);
+      continue;
     }
     const variant = Math.floor(noise(x, y) * 4);
     const fill = green ? grass[variant] : surface === 'pier' ? ['#c77945','#e89d57','#d58746'][step % 3]
@@ -202,27 +273,16 @@ export function paintTerrain(angle: number, grid: boolean, world?: World, focus?
   for (let x = -17; x <= 17; x++) {
     for (let y = -2; y <= 31; y++) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
   }
-  for (let y = -5; y < -2; y++) {
-    for (const x of [9, 10]) cells.push({ x, y, depth: project({ x, y }, 0, angle).depth });
-  }
   for (const cell of cells.sort((a, b) => a.depth - b.depth)) {
+    if (villageTile(cell.x, cell.y)?.surface === 'pier') {
+      // Continue the shallows under the deck and between the pilings.
+      ground(water, angle, false, cell.x, cell.y, breakers, () => undefined);
+      continue;
+    }
     // Keep the entire surf band below the pier, beach and cliff faces.
     const surf = (cell.x === 17 || cell.y === -2) && !villageTile(cell.x, cell.y);
     ground(surf ? water : ctx, angle, grid, cell.x, cell.y, breakers);
   }
-  for (const x of [8.6, 10.4]) {
-    for (const y of [-.65, -2.25, -3.8, -5.35]) {
-      const post = project({ x, y }, 0, angle);
-      const px = Math.round(post.x), py = Math.round(post.y);
-      ctx.fillStyle = '#502937';
-      ctx.fillRect(px - 5, py - 13, 10, 17);
-      ctx.fillStyle = '#b46334';
-      ctx.fillRect(px - 4, py - 12, 8, 15);
-      ctx.fillStyle = '#f69944';
-      ctx.fillRect(px - 3, py - 12, 3, 14);
-      ctx.fillStyle = '#ffdb87';
-      ctx.fillRect(px - 4, py - 13, 8, 4);
-    }
-  }
+  dock(ctx, angle, grid);
   return { canvas, breakers, ocean: water.canvas };
 }

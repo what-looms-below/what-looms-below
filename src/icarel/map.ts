@@ -32,7 +32,28 @@ export function movement(horizontal: number, vertical: number, angle: number) {
   return turn({ x: x / length, y: y / length }, -angle);
 }
 
-export type Kind = 'hall' | 'house' | 'stall' | 'well' | 'crates' | 'banana' | 'palm' | 'bush' | 'tree' | 'boat';
+export const furniture = {
+  table: { width: 78, radius: .61, cell: 0 },
+  chair: { width: 56, radius: .3, cell: 1 },
+  chairBack: { width: 56, radius: .3, cell: 2 },
+  chest: { width: 73, radius: .55, cell: 3 },
+  bin: { width: 85, radius: .68, cell: 5 },
+  dresser: { width: 72, radius: .72, cell: 2 },
+  workbench: { width: 89, radius: .96, cell: 0 },
+  wreck: { width: 110, radius: .99, cell: 6 },
+  coconut: { width: 47, radius: .12, cell: 8 },
+  crab: { width: 26, radius: 0, cell: 1 },
+};
+export function isFurniture(kind: Kind): kind is keyof typeof furniture {
+  return Object.hasOwn(furniture, kind);
+}
+
+export function dimensions(kind: Kind) {
+  const { width, radius } = isFurniture(kind) ? furniture[kind] : props.find(prop => prop.kind === kind)!;
+  return { width, radius };
+}
+
+export type Kind = keyof typeof furniture | 'hall' | 'house' | 'stall' | 'well' | 'crates' | 'banana' | 'palm' | 'bush' | 'tree' | 'boat';
 export interface Prop extends Point { kind: Kind; width: number; radius: number }
 export const props: readonly Prop[] = [
   { kind: 'hall', x: 2, y: 7, width: 184, radius: 1.45 },
