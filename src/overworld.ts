@@ -12,15 +12,16 @@ const tones = new Map<number, number>([
   [0xffffff, .42], [0xe5e6c7, .16], [0xc4b59f, 0], [0x958080, -.25], [0x4d4a5d, -.55],
 ]);
 
-const sheetWidth = frameSize * (stride + 1);
+const frames = { walk: stride + 1, idle: 2, slash: 6, shoot: 13 };
+type Pose = keyof typeof frames;
 const stepMilliseconds = 115;
 
-async function loadSheet(path: string) {
+async function loadSheet(path: string, pose: Pose) {
   const image = new Image();
-  image.src = './lpc-generator/spritesheets/' + path + '/walk.png';
+  image.src = './lpc-generator/spritesheets/' + path + '/' + pose + '.png';
   await image.decode();
-  if (image.width !== sheetWidth || image.height !== directions.length * frameSize) {
-    throw new Error('Unexpected LPC walking sheet: ' + path);
+  if (image.width !== frameSize * frames[pose] || image.height !== directions.length * frameSize) {
+    throw new Error('Unexpected LPC animation sheet: ' + path);
   }
   return image;
 }
@@ -59,9 +60,15 @@ function tintSheet(image: HTMLImageElement, tint: string, path: string, eyes?: s
   return sheet;
 }
 
-function drawDetails(context: CanvasRenderingContext2D, pixels: PixelRect[], direction: Direction, offset: number) {
-  for (let frame = 0; frame <= stride; frame++) {
-    const y = offset + headDip(direction, frame);
+function headShift(pose: Pose, direction: Direction, frame: number) {
+  if (pose === 'walk') return headDip(direction, frame);
+  if (pose === 'idle') return -frame;
+  return pose === 'slash' && (frame === 1 || frame === 2) ? frame : 0;
+}
+
+function drawDetails(context: CanvasRenderingContext2D, pixels: PixelRect[], direction: Direction, offset: number, pose: Pose) {
+  for (let frame = 0; frame < frames[pose]; frame++) {
+    const y = offset + headShift(pose, direction, frame);
     for (const pixel of pixels) {
       context.fillStyle = pixel.color;
       context.fillRect(frame * frameSize + pixel.x, y + pixel.y, pixel.width, pixel.height);
@@ -71,15 +78,15 @@ function drawDetails(context: CanvasRenderingContext2D, pixels: PixelRect[], dir
 
 // Bring the lizard snout and eyes in front of the fringe. The original
 // head sheet already contains the correct pose for each step.
-function revealMuzzle(row: CanvasRenderingContext2D, head: CanvasImageSource, direction: Direction, headY: number) {
+function revealMuzzle(row: CanvasRenderingContext2D, head: CanvasImageSource, direction: Direction, headY: number, pose: Pose) {
   if (direction === 'up') return;
   const sourceY = directions.indexOf(direction) * frameSize;
   const left = direction === 'left';
   const x = direction === 'down' ? 23 : left ? 18 : 30;
   const width = direction === 'down' ? 18 : 16;
-  for (let frame = 0; frame <= stride; frame++) {
+  for (let frame = 0; frame < frames[pose]; frame++) {
     const start = frame * frameSize + x;
-    const top = (direction === 'down' ? 25 : 22) + headDip(direction, frame);
+    const top = (direction === 'down' ? 25 : 22) + headShift(pose, direction, frame);
     row.drawImage(head, start, sourceY + top, width, 10, start, headY + top, width, 10);
   }
 }
@@ -94,23 +101,24 @@ export class OverworldRenderer {
   private paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private frame = this.paused ? 0 : 1;
 
-  private async layer({ path, tint }: SpriteLayer, appearance: SpriteAppearance) {
-    let source = this.sheets.get(path);
+  private async layer({ path, tint }: SpriteLayer, appearance: SpriteAppearance, pose: Pose) {
+    const id = path + '/' + pose;
+    let source = this.sheets.get(id);
     if (!source) {
-      source = loadSheet(path).catch(error => {
-        this.sheets.delete(path);
+      source = loadSheet(path, pose).catch(error => {
+        this.sheets.delete(id);
         throw error;
       });
-      this.sheets.set(path, source);
+      this.sheets.set(id, source);
     }
     const image = await source;
     if (!tint) return image;
     const eyes = path.startsWith('head/heads/') ? appearance.eyeColor : undefined;
     const key = tint + (eyes || '');
-    const cached = this.tinted.get(path);
+    const cached = this.tinted.get(id);
     if (cached?.key === key) return cached.sheet;
     const sheet = tintSheet(image, tint, path, eyes);
-    this.tinted.set(path, { key, sheet });
+    this.tinted.set(id, { key, sheet });
     return sheet;
   }
 
@@ -209,9 +217,14 @@ export class OverworldRenderer {
     }
   }
 
-  async walkStrip(appearance: SpriteAppearance, direction: Direction) {
+  walkStrip(appearance: SpriteAppearance, direction: Direction) {
+    return this.animationStrip(appearance, direction, 'walk');
+  }
+
+  async animationStrip(appearance: SpriteAppearance, direction: Direction, pose: Pose) {
+    const sheetWidth = frameSize * frames[pose];
     const layers = overworldLayers(appearance);
-    const images = await Promise.all(layers.map(layer => this.layer(layer, appearance)));
+    const images = await Promise.all(layers.map(layer => this.layer(layer, appearance, pose)));
     // Composite one row once. Each animation tick then copies a single tile.
     const strip = document.createElement('canvas');
     strip.width = sheetWidth;
@@ -226,18 +239,18 @@ export class OverworldRenderer {
       const offset = offsetY + (dragon ? accessoryOffset(path, direction) : 0);
       row.drawImage(images[index], 0, sourceY, sheetWidth, frameSize, 0, offset, sheetWidth, frameSize);
       if (dragon && index > headIndex && path.startsWith('hair/')) {
-        revealMuzzle(row, images[headIndex], direction, headY);
-        drawDetails(row, headDetails(appearance, direction), direction, headY);
+        revealMuzzle(row, images[headIndex], direction, headY, pose);
+        drawDetails(row, headDetails(appearance, direction), direction, headY, pose);
       }
       if (path.startsWith('torso/waist/obi/') && direction === 'down') {
         drawDetails(row, [
           { x: 30, y: 36, width: 4, height: 3, color: '#edba62' },
           { x: 31, y: 37, width: 2, height: 1, color: '#27594e' },
-        ], direction, headY);
+        ], direction, headY, pose);
       }
-      if (path.startsWith('head/heads/')) drawDetails(row, headDetails(appearance, direction), direction, headY);
+      if (path.startsWith('head/heads/')) drawDetails(row, headDetails(appearance, direction), direction, headY, pose);
     });
-    drawDetails(row, foregroundDetails(appearance, direction), direction, headY);
+    drawDetails(row, foregroundDetails(appearance, direction), direction, headY, pose);
     return strip;
   }
 }

@@ -51,9 +51,12 @@ test('each selectable LPC layer has credits and matches the prepared catalog whe
   for (const file of files) {
     assert.ok(credits.includes(file), file);
     if (prepared) {
-      const png = readFileSync(new URL(file, sheets));
-      assert.equal(png.readUInt32BE(16), 9 * 64, file);
-      assert.equal(png.readUInt32BE(20), 4 * 64, file);
+      for (const [pose, columns] of Object.entries({ walk: 9, idle: 2, slash: 6, shoot: 13 })) {
+        const path = file.replace('walk.png', pose + '.png');
+        const png = readFileSync(new URL(path, sheets));
+        assert.equal(png.readUInt32BE(16), columns * 64, path);
+        assert.equal(png.readUInt32BE(20), 4 * 64, path);
+      }
     }
   }
 });

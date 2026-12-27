@@ -43,3 +43,135 @@
   .rotation { display: grid; grid-template-columns: 1fr 1fr; }
   .rotation output { grid-area: 1 / 1 / 2 / 3; }
 }
+
+.icarel footer { padding: 0; }
+.battle-bar:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: .4rem 1rem; padding: .5rem; border-top: 2px solid #b68b49;
+  color: #ffebc1; background: #19332f; font: 600 .94rem system-ui, sans-serif;
+}
+.battle-bar .health { color: #a6ffe4; font-size: .85rem; }
+.icarel #end-turn:enabled { color: #172f30; background: #edc680; font-weight: bold; }
+.icarel #end-turn:enabled:hover { background: #ffe3a3; }
+.icarel #end-turn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 640px) {
+  .battle-bar:not([hidden]) { gap: .25rem .7rem; font-size: .82rem; }
+  .battle-bar .health { width: 100%; text-align: center; }
+}
+.battle-bar select { width: auto; max-width: 100%; min-height: 42px; padding: .45rem; font-size: .85rem; }
+.icarel #attack:enabled { color: #28171c; background: #ffad87; font-weight: bold; }
+.icarel #attack:enabled:hover { background: #ffd1a5; }
+.icarel .battle-bar :disabled { color: #b7bfba; background: #374240; border-color: #53605e; cursor: default; }
+.battle-history {
+  position: absolute; z-index: 3; top: .65rem; right: .65rem; width: min(320px, 36vw);
+  background: #0b201ff2; color: #ffebc1; border: 1px solid #a68e60; border-radius: 6px;
+  font: .81rem/1.45 system-ui, sans-serif; box-shadow: 0 4px 16px #0005;
+}
+.battle-history:not([open]) { width: auto; }
+.battle-history summary { cursor: pointer; font-weight: 700; padding: .42rem .7rem; }
+.battle-history [role=log] { max-height: min(26dvh, 15rem); overflow-y: auto; overscroll-behavior: contain; }
+.battle-history [role=log] div { padding: .4rem .7rem; border-top: 1px solid #46625a; }
+.battle-history .hit { color: #a6ffe4; }
+.battle-history [role=log] .round { padding-block: .2rem; background: #213e39; font-weight: bold; }
+.battle-history .miss { color: #d3d5ce; }
+.battle-history .critical { color: #ffcf77; font-weight: bold; }
+.battle-die:not([hidden]), .defeat:not([hidden]) {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle, #091718db, #09171833);
+}
+.battle-die { pointer-events: none; }
+.battle-die canvas { width: min(225px, 46vw, 40dvh); height: auto; image-rendering: auto; filter: drop-shadow(0 6px 12px #0009); }
+.battle-die span { background: #102323; border: 1px solid #e8c782; padding: .4rem 1rem; font: bold 1rem system-ui; }
+.icarel .defeat:not([hidden]) { background: #100e1ace; }
+.defeat h2 { font-size: clamp(2rem, 6vw, 5rem); color: #ffbd94; margin: 0 0 1rem; }
+.icarel .defeat button { background: #edc680; color: #172f30; min-width: 8rem; }
+@media (max-width: 720px) {
+  .battle-history { top: .25rem; right: .25rem; width: min(52vw, 265px); font-size: .73rem; }
+  .battle-history [role=log] { max-height: 15dvh; }
+  .battle-bar select { min-width: 0; padding: .2rem; font-size: .75rem; }
+  .battle-bar:not([hidden]) { gap: .3rem; padding: .25rem; }
+  .battle-bar .health { width: auto; }
+}
+
+.attack-targets { position: absolute; inset: 0; pointer-events: none; }
+.icarel .attack-targets button {
+  position: absolute; z-index: 4; pointer-events: auto; cursor: crosshair;
+  transform: translate(-50%, -50%); width: clamp(26px, 6.5%, 68px); height: auto;
+  aspect-ratio: 1.35; min-height: 0; min-width: 0; padding: 0;
+  border: 2px solid #ff996c; border-radius: 50%; background: #ff543021;
+  box-shadow: 0 0 0 1px #351719, 0 0 10px #ff5a37bd, inset 0 0 6px #ff6a3c80;
+}
+.attack-targets button::before {
+  content: ''; position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top: 7px solid #ffad87; border-bottom: 0;
+}
+.icarel .attack-targets button:is(:hover, :focus-visible) {
+  z-index: 5; border-color: transparent; background: transparent; outline: none; box-shadow: none;
+}
+.turn-order:not([hidden]) {
+  --portrait: clamp(36px, 8dvh, 60px);
+  position: absolute; top: 50%; left: .65rem; transform: translateY(-50%);
+  display: grid; gap: 6px; padding: 5px 16px 5px 5px; margin: 0;
+  max-height: calc(100% - 1rem); overflow-y: auto; scrollbar-width: thin;
+  list-style: none; font: bold 12px/1.4 system-ui, sans-serif;
+}
+.turn-order li {
+  position: relative; width: var(--portrait); background: #102323;
+  color: #ffebc1; text-align: center; border: 2px solid #937850;
+  border-radius: 5px; box-shadow: 0 2px 4px #0009;
+}
+.turn-order :is(img, canvas) {
+  display: block; width: 100%; height: auto; aspect-ratio: 1;
+  border-radius: 3px 3px 0 0;
+}
+.turn-order img {
+  /* The third cell in the sprite sheet shows the crab with claws extended. */
+  object-fit: cover; object-position: right; background: radial-gradient(#87453a, #351e29);
+}
+.turn-order span { display: block; }
+.turn-order .portrait-health {
+  height: 8px; padding: 2px; background: #100f20;
+}
+.portrait-health::before {
+  content: ''; display: block; height: 100%; width: var(--remaining); background: #70e497;
+}
+.portrait-health.wounded::before { background: #ffc257; }
+.portrait-health.low::before { background: #ff7468; }
+.icarel .turn-order small {
+  display: block; font: bold 10px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; padding-bottom: 2px;
+}
+.turn-order [aria-current] {
+  border-color: #ffdc81; background: #ffdc81; color: #271b20;
+  box-shadow: 0 0 0 2px #4c3320, 0 0 8px #ffc565aa;
+}
+.turn-order [aria-current]::after {
+  content: ''; position: absolute; top: 50%; left: calc(100% + 5px); transform: translateY(-50%);
+  border: 7px solid transparent; border-right: 0; border-left: 9px solid #ffdc81;
+  filter: drop-shadow(1px 1px 1px #21151b);
+}
+@media (max-width: 720px), (max-height: 620px) {
+  .turn-order:not([hidden]) { --portrait: 40px; left: 0; gap: 4px; font-size: 10px; }
+}
+
+.turn-order li.inspected {
+  outline: 2px solid #80ffe1; outline-offset: 2px;
+  box-shadow: 0 0 10px #43e7c4a8;
+}
+.turn-order li.inspected:not([aria-current], :has(button)) {
+  border-color: #80ffe1; background: #80ffe1; color: #102323;
+}
+.turn-order li:has(button) {
+  border-color: #ff996c; background: #ffad87; color: #28171c;
+  box-shadow: 0 0 8px #ff5a37bd;
+}
+.icarel .turn-order li > button {
+  position: absolute; inset: -2px; padding: 0; min-width: 0; min-height: 0;
+  background: transparent; border: 0; cursor: crosshair;
+}
+.actor-highlight {
+  position: absolute; z-index: 6; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px)); padding: .2rem .45rem;
+  color: #b6ffef; background: #102323; border: 1px solid #80ffe1;
+  border-radius: 4px; white-space: nowrap; font: bold .8rem system-ui, sans-serif;
+}

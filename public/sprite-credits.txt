@@ -4,7 +4,8 @@ Universal LPC Spritesheet Character Generator
 https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator/tree/5062450da9533a28e24c80fb5da959af3c225b82
 
 The filenames below are relative to spritesheets/ in that revision.
-We use four-direction walking frames, recolored and layered with additional
+Each listed walk.png also credits idle.png, slash.png and shoot.png in the same directory.
+We use four-direction frames, recolored and layered with additional
 clasp, braid, horns, scales and facial details. The resulting overworld artwork is shared under
 CC BY-SA 3.0. Original artists, notes, licenses and sources follow.
 

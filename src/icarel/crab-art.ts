@@ -1,6 +1,6 @@
 import type { Point } from './map.ts';
 
-export function walkCrab(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement, feet: Point, stride: number) {
+export function walkCrab(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement, feet: Point, stride: number, snap = 0) {
   ctx.save();
   ctx.translate(Math.round(feet.x), Math.round(feet.y));
   const lift = Math.abs(stride) % 2;
@@ -28,11 +28,17 @@ export function walkCrab(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   // Keep the shell, eyes and pincers from the attack frame, omitting its static legs.
   const cell = atlas.height;
   ctx.translate(0, -lift);
-  ctx.beginPath();
-  ctx.rect(-16, -31, 32, 21);
-  ctx.rect(-10, -10, 20, 11);
-  ctx.clip();
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(atlas, 2 * cell, 0, cell, cell, -16, -31, 32, 32);
+  const scale = cell / 32;
+  ctx.drawImage(atlas, 2 * cell, 0, cell, 21 * scale, -16, -31, 32, 21);
+  // Pivot each pincer separately below the eyes as the crab strikes.
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * 5, -10);
+    ctx.rotate(side * snap * .65);
+    ctx.drawImage(atlas, (80 + (side < 0 ? -10 : 0)) * scale, 21 * scale, 10 * scale, 11 * scale,
+      -5, -1, 10, 11);
+    ctx.restore();
+  }
   ctx.restore();
 }

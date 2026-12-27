@@ -7,10 +7,12 @@ import { frameFor, loadAtlases, type Atlases } from './atlas';
 import { drawWreck } from './wreck';
 import { walkCrab } from './crab-art';
 import { crabPose } from './crab';
+import type { Battle, Participant } from './battle';
+import { footPosition, paintStrike, type Motion } from './battle-motion';
 import { OverworldRenderer } from '../overworld';
 import type { SpriteAppearance } from '../sprite';
 import { bodyBands, directions, frameSize, previewHeight, type Direction } from '../walk';
-import { behindPier, elevation, project, props, type Point, type Prop } from './map';
+import { behindPier, elevation, halfHeight, halfWidth, project, props, type Point, type Prop } from './map';
 import { drawFoam, drawOcean, origin, paintTerrain } from './terrain';
 
 function vegetation() {
@@ -90,6 +92,32 @@ export function drawShadow(ctx: CanvasRenderingContext2D, item: ReturnType<typeo
   ctx.restore();
 }
 
+function drawRoute(ctx: CanvasRenderingContext2D, start: Point, steps: Point[]) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  for (const step of steps) ctx.lineTo(step.x, step.y);
+  ctx.strokeStyle = '#302139';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.strokeStyle = '#ffdf86';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.strokeStyle = '#302139';
+  ctx.lineWidth = 1.5;
+  for (const [index, step] of steps.entries()) {
+    const last = index === steps.length - 1;
+    ctx.beginPath();
+    ctx.arc(step.x, step.y, last ? 5 : 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = last ? '#fff7ce' : '#ffdf86';
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance, initial: Location) {
   const ctx = canvas.getContext('2d')!;
   const renderer = new OverworldRenderer();
@@ -100,8 +128,18 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
   ]);
   const art = new Map<Npc['look'], Awaited<ReturnType<typeof npcArt>>>();
   const bands = bodyBands(appearance.species);
+  const poses = new Map<string, HTMLCanvasElement[]>();
   let place = initial;
   async function enter(next: Location) {
+    if (next.interior === 'cellar') {
+      await Promise.all((['idle', 'slash', 'shoot'] as const).map(async pose => {
+        if (poses.has(pose)) return;
+        // Optional layers in older LPC outfits can lack an animation. Keep the walking art usable.
+        const rows = await Promise.all(directions.map(d => renderer.animationStrip(appearance, d, pose)))
+          .catch(() => strips);
+        poses.set(pose, rows);
+      }));
+    }
     for (const { look } of next.npcs) {
       if (!art.has(look)) art.set(look, await npcArt(renderer, look));
     }
@@ -146,23 +184,47 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       crabs: items.filter(item => item.prop.kind === 'crab'), focus, distantBoat: items.find(item => item.behindDock) };
   }
   let scene: ReturnType<typeof landscape> | undefined;
+  let action: Motion | undefined;
+  function displayed(tile: Point) {
+    return action && tile === action.actor.position ? footPosition(action) : tile;
+  }
+  const targets: { x: number; y: number; tile: Point }[] = [];
+  // Hover and click share the same diamond hit test, including after a camera turn.
+  function moveTarget(cursor?: Point) {
+    if (!cursor) return;
+    const x = cursor.x * canvas.width, y = cursor.y * canvas.height;
+    return targets.find(p => Math.abs(x - p.x) + 2 * Math.abs(y - p.y) <= 28)?.tile;
+  }
   await enter(initial);
   return {
     enter,
+    // Percentage coordinates keep hit areas aligned when CSS scales the canvas.
+    targetPosition(tile: Point) {
+      tile = displayed(tile);
+      const p = project(tile, place.height(tile), angle);
+      const transform = ctx.getTransform();
+      return { x: 100 * (p.x + transform.e) / canvas.width, y: 100 * (p.y + transform.f - 9) / canvas.height };
+    },
+    moveTarget,
     setView(rotation: number, showGrid: boolean) {
+      if (angle === rotation && grid === showGrid) return;
       angle = rotation;
       grid = showGrid;
       scene = undefined;
     },
-    draw(player: Point, direction: Direction, frame: number, time: number, active?: Npc, link?: Point) {
+    draw(player: Point, direction: Direction, frame: number, time: number, active?: Npc, link?: Point,
+      battle?: Battle, targeting = false, motion?: Motion, cursor?: Point, inspected?: Participant) {
+      action = motion;
+      player = displayed(player);
       const { world: custom, height: heightAt, npcs } = place;
       const hero = project(player, heightAt(player), angle);
       const center = project(custom ? { x: (custom.width - 1) / 2, y: (custom.height - 1) / 2 } : { x: 8, y: 7 }, 0, angle);
       // Keep the square framed until the hero approaches a screen edge.
       const offset = (size: number, focus: number, point: number) =>
         Math.round(size / 2 - Math.max(point - size * .29, Math.min(point + size * .29, focus)));
-      const dx = offset(canvas.width, center.x, hero.x);
-      const dy = offset(canvas.height, center.y - (place.indoor ? 42 : 28), hero.y - 30);
+      const fixed = battle && !battle.finished;
+      const dx = offset(canvas.width, center.x, fixed ? center.x : hero.x);
+      const dy = offset(canvas.height, center.y - (place.indoor ? 42 : 28), fixed ? center.y : hero.y - 30);
       const focus = { x: Math.round(canvas.width / 2 - dx), y: Math.round(canvas.height / 2 - dy) };
       if (!scene || (custom && (Math.abs(scene.focus.x - focus.x) > origin / 3 ||
           Math.abs(scene.focus.y - focus.y) > origin / 3))) {
@@ -183,7 +245,7 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       if (place.interior === 'house') windows(ctx, angle, images, time);
       const highlight = custom && link && entrancePath(place.interior, link, angle, heightAt(link));
       const foreground = place.interior === 'cellar' && angle === 1;
-      for (const link of place.markedLinks) {
+      for (const link of battle && !battle.finished ? [] : place.markedLinks) {
         const p = project(link, heightAt(link), angle);
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -200,14 +262,66 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
         ctx.fillText('↗', p.x - 7, p.y + 5);
       }
       if (highlight && !foreground) outline(ctx, highlight);
+      targets.length = 0;
+      if (battle && !battle.finished) {
+        ctx.save();
+        function tilePath(p: Point, inset = 0) {
+          const w = halfWidth - 2 * inset, h = halfHeight - inset;
+          ctx.beginPath();
+          ctx.moveTo(p.x - w, p.y);
+          ctx.lineTo(p.x, p.y - h);
+          ctx.lineTo(p.x + w, p.y);
+          ctx.lineTo(p.x, p.y + h);
+          ctx.closePath();
+        }
+        for (const tile of targeting || motion ? [] : battle.moves()) {
+          const p = project(tile, heightAt(tile), angle);
+          targets.push({ x: p.x + dx, y: p.y + dy, tile });
+          tilePath(p, 1);
+          ctx.fillStyle = '#61ffe544';
+          ctx.fill();
+          ctx.strokeStyle = '#9bffdf';
+          ctx.stroke();
+        }
+        ctx.lineWidth = 2;
+        if (inspected !== battle.active) {
+          const actor = displayed(battle.active.position);
+          const p = project(actor, heightAt(actor), angle);
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, 20, 9, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ffdb83';
+          ctx.stroke();
+        }
+        if (inspected) {
+          const tile = displayed(inspected.position);
+          const p = project(tile, heightAt(tile), angle);
+          tilePath(p);
+          ctx.fillStyle = '#43e7c48c';
+          ctx.fill();
+          ctx.strokeStyle = '#80ffe1';
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       const x = Math.round(hero.x), y = Math.round(hero.y);
       function drawHero() {
+        if (battle?.hero.hp === 0) return;
         ctx.fillStyle = '#532e4777';
         ctx.beginPath();
         ctx.ellipse(x, y, 15, 6, 0, 0, Math.PI * 2);
         ctx.fill();
+        const heroMotion = battle && motion?.actor === battle.hero ? motion : undefined;
+        const pose = heroMotion?.kind ?? (battle && !battle.finished && time ? 'idle' : 'walk');
+        const rows = poses.get(pose) ?? strips;
+        const strip = rows[directions.indexOf(direction)];
+        const count = strip.width / frameSize;
+        let column = frame;
+        if (heroMotion) {
+          column = rows === strips ? 1 + Math.floor(heroMotion.progress * 4) % (count - 1) :
+            Math.min(count - 1, Math.floor(heroMotion.progress * count));
+        } else if (pose === 'idle') column = Math.floor(time * 1.65) % 2;
         for (const band of bands) {
-          ctx.drawImage(strips[directions.indexOf(direction)], frame * frameSize, band.sourceY, frameSize, band.rows,
+          ctx.drawImage(strip, column * frameSize, band.sourceY, frameSize, band.rows,
             x - frameSize / 2 + band.x, y - previewHeight + 5 + band.y, band.width, band.height);
         }
       }
@@ -230,14 +344,20 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       }
       const people = actors.slice();
       for (const item of scene.crabs) {
-        const pose = crabPose(item.prop, player, time);
+        const crab = battle?.crabs.find(actor => actor.home === item.prop);
+        if (battle && !crab) continue;
+        const moving = crab && motion?.actor === crab ? motion : undefined;
+        const beat = time ? Math.sin(time * 3 + item.prop.x * 2 + item.prop.y) : 0;
+        const stride = moving ? Math.round(moving.progress * 8) : Math.round(beat);
+        const pose = crab ? { ...displayed(crab.position), frame: 2, width: 32, stride } : crabPose(item.prop, player, time);
         const point = project(pose, heightAt(pose), angle);
         actors.push({ ...point, draw() {
           ctx.fillStyle = '#381e4366';
           ctx.beginPath();
           ctx.ellipse(point.x, point.y, 12, 4, 0, 0, Math.PI * 2);
           ctx.fill();
-          if (pose.frame === 2) walkCrab(ctx, item.atlas, point, pose.stride);
+          const snap = moving?.kind === 'slash' ? Math.sin(moving.progress * Math.PI) : 0;
+          if (pose.frame === 2) walkCrab(ctx, item.atlas, point, pose.stride, snap);
           else drawSprite(ctx, { ...item, ...point, bottom: Math.round(point.y + 1), index: pose.frame, width: pose.width }, time);
         } });
       }
@@ -266,6 +386,18 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
         if (highlight) outline(ctx, highlight);
         // Keep the hero visible on the approach behind the cutaway.
         if (onApproach) drawHero();
+      }
+      const destination = moveTarget(cursor);
+      if (battle && destination) {
+        const path = battle.pathTo(destination);
+        drawRoute(ctx, hero, path.map(tile => project(tile, heightAt(tile), angle)));
+      }
+      if (motion && motion.kind !== 'walk') {
+        const start = project(motion.from, heightAt(motion.from), angle);
+        const end = project(motion.to, heightAt(motion.to), angle);
+        start.y -= motion.actor.home ? 10 : 21;
+        end.y -= motion.actor.home ? 21 : 10;
+        paintStrike(ctx, motion, start, end);
       }
       return prompt;
     },

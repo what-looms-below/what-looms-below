@@ -1,3 +1,4 @@
+import { combatStats, weaponLabel } from './icarel/equipment';
 import { levelGuide } from './level-guide';
 import { backgroundGuide } from './background-guide';
 import { backgroundIncrease, scoreGuide } from './score-guide';
@@ -9,7 +10,7 @@ import './style.css';
 import { updateChoices } from './choice-groups';
 import { wizardMarkup } from './wizard-view';
 import { defaultHorns, outfits, type SpriteAppearance } from './sprite';
-import { portraitPixels, portraitTheme } from './portrait';
+import { portraitPixels, portraitSize, portraitTheme } from './portrait';
 import { speciesSize } from './heritage';
 import { OverworldRenderer } from './overworld';
 import { initialCharacterChoices } from './defaults';
@@ -71,6 +72,16 @@ function readAppearance(data: FormData): SpriteAppearance {
   };
 }
 
+function drawFace(canvas: HTMLCanvasElement, appearance: SpriteAppearance, data: FormData) {
+  const context = canvas.getContext('2d')!;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  const theme = portraitTheme(appearance.species, selected(data.get('lineage')), selected(data.get('portraitTheme')));
+  for (const pixel of portraitPixels(appearance, theme)) {
+    context.fillStyle = pixel.color;
+    context.fillRect(pixel.x, pixel.y, pixel.width, pixel.height);
+  }
+}
+
 function paintPortrait(form: HTMLFormElement, appearance: SpriteAppearance, data: FormData) {
   for (const [id, kind] of [['face-sprite', 'face'], ['overworld-sprite', 'overworld']] as const) {
     const canvas = root.querySelector<HTMLCanvasElement>(`#${id}`);
@@ -81,14 +92,7 @@ function paintPortrait(form: HTMLFormElement, appearance: SpriteAppearance, data
     const label = kind === 'face' ? 'Face portrait' : 'Overworld sprite';
     canvas.setAttribute('aria-label', [`${label}, ${appearance.gender} ${appearance.species} ${appearance.characterClass}, ${hair}, ${beard}, ${appearance.eyeColor} eyes`, ...accessories].join(', '));
     if (kind === 'face') {
-      const context = canvas.getContext('2d');
-      if (!context) continue;
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      const theme = portraitTheme(appearance.species, selected(data.get('lineage')), selected(data.get('portraitTheme')));
-      for (const pixel of portraitPixels(appearance, theme)) {
-        context.fillStyle = pixel.color;
-        context.fillRect(pixel.x, pixel.y, pixel.width, pixel.height);
-      }
+      drawFace(canvas, appearance, data);
     } else {
       const warning = form.querySelector<HTMLElement>('#sprite-error')!;
       overworld.draw(canvas, appearance).then(drawn => {
@@ -429,6 +433,9 @@ function showCharacter(character: Character, warning?: string): void {
   if (character.choices.skinColor) add('p', `Appearance: ${character.choices.gender ? character.choices.gender + ', ' : ''}skin ${character.choices.skinColor}, ${character.choices.hairStyle.toLowerCase()} hair (${character.choices.hairColor}), ${character.choices.beardStyle.toLowerCase()} beard${character.choices.beardStyle === 'None' ? '' : ' (' + (character.choices.beardColor || character.choices.hairColor) + ')'}.`);
   if (warning) add('p', warning);
   add('p', `Hit points ${character.hitPoints}  ·  Speed ${character.speed} ft.  ·  ${character.size}  ·  Proficiency bonus +2`);
+  const combat = combatStats(character);
+  add('p', 'AC ' + combat.armorClass + ' · Weapons (to hit · damage)');
+  for (const weapon of combat.weapons) add('p', weaponLabel(weapon));
   add('h3', 'Ability scores');
   add('p', abilities.map(ability => `${ability} ${character.scores[ability]} (${signed(modifier(character.scores[ability]))})`).join('  ·  '));
   add('h3', 'Proficiencies & languages');
@@ -467,6 +474,10 @@ function loadCharacter(): void {
 }
 function villageHero() {
   const data = initialCharacterChoices();
+  const starter = { Strength: 17, Dexterity: 15, Constitution: 13, Wisdom: 10 };
+  let stats = combatStats({ class: 'Fighter', background: 'Soldier', species: 'Human',
+    scores: starter, choices: Object.fromEntries(data) as Record<string, string>, speed: 30,
+    proficiencyBonus: 2, hitPoints: hitPoints('Fighter', starter.Constitution, 'Human') });
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null') as Character | null;
     if (saved?.version === 1 && Object.hasOwn(classes, saved.class) && Object.hasOwn(speciesTraits, saved.species)) {
@@ -476,13 +487,17 @@ function villageHero() {
       data.set('name', saved.name);
       data.set('class', saved.class);
       data.set('species', saved.species);
+      if (saved.scores && saved.hitPoints > 0 && saved.speed > 0) stats = combatStats(saved);
     }
   } catch { /* Use the starter hero when storage is unavailable. */ }
   const appearance = readAppearance(data);
   const outfit = outfits[appearance.characterClass];
   appearance.primaryColor ||= outfit.primaryColor;
   appearance.secondaryColor ||= outfit.secondaryColor;
-  return { name: field(data, 'name', 'Intrepid Hero'), appearance };
+  const portrait = document.createElement('canvas');
+  portrait.width = portrait.height = portraitSize;
+  drawFace(portrait, appearance, data);
+  return { name: field(data, 'name', 'Intrepid Hero'), appearance, stats, portrait };
 }
 
 if (new URLSearchParams(location.search).has('playtest') && parent !== window) {
@@ -492,10 +507,10 @@ if (new URLSearchParams(location.search).has('playtest') && parent !== window) {
     const { readProject } = await import('./editor/project');
     const { play } = await import('./icarel/play');
     const hero = villageHero();
-    await play(root, hero.name, hero.appearance, readProject(event.data.playtest));
+    await play(root, hero, readProject(event.data.playtest));
   }
   window.addEventListener('message', receiveLevel);
 } else if (new URLSearchParams(location.search).has('icarel')) {
   const hero = villageHero();
-  void import('./icarel/play').then(({ play }) => play(root, hero.name, hero.appearance));
+  void import('./icarel/play').then(({ play }) => play(root, hero));
 } else render();
