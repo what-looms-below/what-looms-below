@@ -1,3 +1,5 @@
+import { weaponMasteries } from './weapon-mastery.ts';
+export { weaponMasteries } from './weapon-mastery.ts';
 import { invocationDescriptions } from './class-choices.ts';
 import { skillGuide } from './class-guide.ts';
 import { backgroundGuide } from './background-guide.ts';
@@ -37,18 +39,6 @@ const masteryEffects = {
   Slow: ['You strike where it will shorten a stride.', 'When you hit and deal damage, you can reduce the target’s speed by 2 squares until the start of your next turn. Repeated uses of Slow do not stack.'],
   Topple: ['You catch your foe just as their weight shifts.', 'On a hit you can force a Constitution save. On failure the target falls prone. At level 1 the save DC is 10 plus the ability modifier used for the attack.'],
   Vex: ['Your first strike leaves an opening for the next.', 'After you hit and deal damage, you have advantage on your next attack against the same creature before the end of your next turn.'],
-};
-
-// Mastery is tied to weapon type, independent of the class learning it.
-export const weaponMasteries: Record<string, keyof typeof masteryEffects> = {
-  Club: 'Slow', Dagger: 'Nick', Greatclub: 'Push', Handaxe: 'Vex', Javelin: 'Slow',
-  'Light Hammer': 'Nick', Mace: 'Sap', Quarterstaff: 'Topple', Sickle: 'Nick', Spear: 'Sap',
-  Dart: 'Vex', 'Light Crossbow': 'Slow', Shortbow: 'Vex', Sling: 'Slow',
-  Battleaxe: 'Topple', Flail: 'Sap', Glaive: 'Graze', Greataxe: 'Cleave', Greatsword: 'Graze',
-  Halberd: 'Cleave', Lance: 'Topple', Longsword: 'Sap', Maul: 'Topple', Morningstar: 'Sap',
-  Pike: 'Push', Rapier: 'Vex', Scimitar: 'Nick', Shortsword: 'Vex', Trident: 'Topple',
-  'War Pick': 'Sap', Warhammer: 'Push', Whip: 'Slow', Blowgun: 'Vex', 'Hand Crossbow': 'Vex',
-  'Heavy Crossbow': 'Push', Longbow: 'Slow', Musket: 'Slow', Pistol: 'Vex',
 };
 
 const rareTongues: Record<string, string> = {

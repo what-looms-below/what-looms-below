@@ -51,6 +51,12 @@
   color: #ffebc1; background: #19332f; font: 600 .94rem system-ui, sans-serif;
 }
 .battle-bar .health { color: #a6ffe4; font-size: .85rem; }
+.icarel :is(.battle-bar, .reaction) label:not([hidden]) {
+  display: inline-flex; align-items: center; gap: .35rem; font-size: .82rem; cursor: pointer;
+}
+.icarel :is(.battle-bar, .reaction) input[type=checkbox] {
+  width: 1rem; height: 1rem; min-height: 0; margin: 0; accent-color: #edc680;
+}
 .icarel #end-turn:enabled { color: #172f30; background: #edc680; font-weight: bold; }
 .icarel #end-turn:enabled:hover { background: #ffe3a3; }
 .icarel #end-turn:disabled { opacity: .55; cursor: default; }
@@ -75,11 +81,21 @@
 .battle-history [role=log] .round { padding-block: .2rem; background: #213e39; font-weight: bold; }
 .battle-history .miss { color: #d3d5ce; }
 .battle-history .critical { color: #ffcf77; font-weight: bold; }
+.battle-history .hero-name { color: #85ceff; }
+.battle-history .enemy-name { color: #ff997e; }
 .battle-die:not([hidden]), .defeat:not([hidden]) {
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle, #091718db, #09171833);
 }
 .battle-die { pointer-events: none; }
+.icarel .reaction {
+  margin: auto auto 5vh; max-width: min(94vw, 460px); padding: 1rem; border-radius: 6px;
+  background: #102323; color: #ffebc1; border: 2px solid #e8c782; font: .95rem/1.5 system-ui;
+}
+.reaction::backdrop { background: #09171855; }
+.reaction strong { color: #ffdc81; font-size: 1.15rem; }
+.reaction select { margin: .7rem 0; }
+.icarel .reaction button[value=attack] { color: #28171c; background: #ffad87; }
 .battle-die canvas { width: min(225px, 46vw, 40dvh); height: auto; image-rendering: auto; filter: drop-shadow(0 6px 12px #0009); }
 .battle-die span { background: #102323; border: 1px solid #e8c782; padding: .4rem 1rem; font: bold 1rem system-ui; }
 .icarel .defeat:not([hidden]) { background: #100e1ace; }
@@ -101,6 +117,16 @@
   border: 2px solid #ff996c; border-radius: 50%; background: #ff543021;
   box-shadow: 0 0 0 1px #351719, 0 0 10px #ff5a37bd, inset 0 0 6px #ff6a3c80;
 }
+.icarel .attack-targets button.disadvantage { border-color: #ff6660; border-style: dashed; }
+.icarel .attack-targets button[data-help="First aid"],
+.icarel .attack-targets button[data-help="Stealth"] { border-color: #87ebd4; background: #87ebd422; }
+.attack-targets button[data-help]::after,
+.attack-targets button[data-cover]::after {
+  content: attr(data-cover); position: absolute; left: 50%; bottom: calc(100% + 12px);
+  transform: translateX(-50%); background: #102323; color: #ffda92;
+  border: 1px solid #edc680; border-radius: 4px; padding: 1px 5px; font-size: .8rem;
+}
+.attack-targets button[data-help]::after { content: attr(data-help); white-space: nowrap; }
 .attack-targets button::before {
   content: ''; position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%);
   border: 5px solid transparent; border-top: 7px solid #ffad87; border-bottom: 0;
@@ -128,6 +154,14 @@
   /* The third cell in the sprite sheet shows the crab with claws extended. */
   object-fit: cover; object-position: right; background: radial-gradient(#87453a, #351e29);
 }
+.turn-order .withdrawn img { object-position: center; }
+.turn-order .dodging::before {
+  content: ''; position: absolute; top: 2px; right: 2px; width: 15px; height: 18px;
+  background: linear-gradient(90deg, #abfaff 50%, #56c5e0 50%);
+  clip-path: polygon(50% 0, 100% 15%, 90% 68%, 50% 100%, 10% 68%, 0 15%);
+  pointer-events: none;
+}
+.icarel #second-wind:enabled { color: #102323; background: #a6ffe4; }
 .turn-order span { display: block; }
 .turn-order .portrait-health {
   height: 8px; padding: 2px; background: #100f20;
@@ -174,4 +208,49 @@
   transform: translate(-50%, calc(-100% - 10px)); padding: .2rem .45rem;
   color: #b6ffef; background: #102323; border: 1px solid #80ffe1;
   border-radius: 4px; white-space: nowrap; font: bold .8rem system-ui, sans-serif;
+}
+.sight-key {
+  position: absolute; z-index: 6; left: 50%; bottom: .6rem; transform: translateX(-50%);
+  width: min(94%, 370px); box-sizing: border-box; padding: .6rem .8rem; border-radius: 6px;
+  color: #ffebc1; background: #0c2123f5; border: 1px solid #d5ab69;
+  box-shadow: 0 3px 14px #110c2280; font: 600 .82rem/1.45 system-ui, sans-serif;
+}
+.sight-key strong { font-size: .95rem; }
+.sight-hint { color: #b6d4d0; font-size: .75rem; }
+.sight-key:has(#hide-here:not([hidden])) strong { display: block; min-height: 1.8rem; }
+.sight-status { max-height: 3.2em; overflow-y: auto; }
+.sight-colors { display: flex; flex-wrap: wrap; gap: .2rem .85rem; margin: .2rem 0; }
+.sight-colors span::before { content: ''; display: inline-block; width: .68rem; height: .68rem; margin-right: .25rem; }
+.sight-colors span:nth-child(1)::before { background: #ff886d; }
+.sight-colors span:nth-child(2)::before { background: linear-gradient(150deg,#785e90 41%,#edcbff 42% 55%,#785e90 56%); }
+.sight-colors span:nth-child(3)::before { border-radius: 50%; box-shadow: inset 4px -2px #bcbaff; }
+.sight-colors span:nth-child(4)::before { background: #76ffcf; clip-path: polygon(0 0,100% 0,90% 65%,50% 100%,10% 65%); }
+.icarel .sight-key small:not([hidden]) { display: block; font-size: .76rem; color: #b6d4d0; }
+.icarel #hide-here { position: absolute; top: .4rem; right: .6rem; min-height: 28px; padding: .25rem .55rem; }
+.icarel #hide-here:enabled { color: #102323; background: #87ebd4; }
+.icarel #hide-here:disabled { opacity: .6; cursor: default; }
+@media (max-height: 520px) {
+  .sight-key { left: 4px; transform: none; bottom: 3px; padding: .35rem; font-size: .72rem; }
+  .sight-key .sight-hint, .icarel .sight-key small:not([hidden]) { display: none; }
+}
+
+.spell-panel:not([hidden]) { display: inline-flex; gap: .3rem; align-items: center; flex-wrap: wrap; }
+.spell-panel i, .spell-layer i { background-size: 400% 400%; image-rendering: pixelated; }
+.spell-panel i { width: 34px; height: 34px; }
+.icarel .spell-panel button:enabled { background: #49365e; border-color: #bf9ee3; color: #ffecd2; }
+.spell-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.spell-layer i { position: absolute; width: clamp(52px, 8vw, 94px); aspect-ratio: 1;
+  transform: translate(-50%, -90%); animation: spell-flash .85s ease-out both; }
+@keyframes spell-flash {
+  0% { opacity: 0; transform: translate(-50%, -55%) scale(.4); }
+  25%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -120%) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) { .spell-layer i { animation: none; } }
+.icarel .attack-targets .friendly-spell { border-color: #88ffdb; background: #87ebd42b; box-shadow: 0 0 12px #87ebd4; }
+.icarel .attack-targets .hostile-spell { border-color: #f2a0ff; box-shadow: 0 0 12px #d66eff; }
+
+.spell-preview {
+  position: absolute; transform: translate(-50%, -380%); padding: 2px 6px; border-radius: 4px;
+  background: #422442; border: 1px solid #ffc48f; color: #fff0c8; font: bold 12px system-ui;
 }

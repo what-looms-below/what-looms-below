@@ -1,3 +1,4 @@
+import { battleOverlay, battleBar } from './battle-ui';
 import type { Project } from '../editor/project';
 import { locationAt } from './locations';
 import type { SpriteAppearance } from '../sprite';
@@ -30,31 +31,14 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
     </div>
     <div class="viewport">
       <canvas></canvas>
-      <ol class="turn-order" aria-label="Initiative order" hidden></ol>
-      <div class="attack-targets"></div>
-      <div class="actor-highlight" aria-hidden="true" hidden></div>
-      <details class="battle-history" hidden>
-        <summary>Battle log</summary>
-        <div role="log" tabindex="0" aria-label="Battle log"></div>
-      </details>
-      <div class="battle-die" hidden><canvas width="480" height="480"></canvas><span></span></div>
-      <section class="defeat" hidden aria-labelledby="defeat-title">
-        <h2 id="defeat-title">Game over</h2>
-        <button>Retry</button>
-      </section>
+      ${battleOverlay}
       <button class="talk-prompt" hidden><kbd>E</kbd> <strong></strong></button>
       <button class="travel" hidden><kbd>F</kbd> <strong></strong> ↗</button>
       <p role="status">Loading Icarel…</p>
       <a class="music-credit" href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">Original music by Marllon Silva (xDeviruchi)</a>
     </div>
     <footer>
-    <div class="battle-bar" hidden>
-      <span class="health"></span>
-      <strong aria-live="polite"></strong>
-      <select id="weapon" aria-label="Equipped weapon, attack bonus and damage"></select>
-      <button id="attack">Attack</button>
-      <button id="end-turn">End turn</button>
-    </div>
+    ${battleBar}
     <div class="toolbar">
       <div class="pad" aria-label="Walk">
         <button data-key="z" aria-label="Walk up">↑</button><button data-key="q" aria-label="Walk left">←</button>
@@ -120,9 +104,9 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
     talk.open(active);
   };
   const travel = root.querySelector<HTMLButtonElement>('.travel')!;
-  const combat = battlePanel(root, name, stats, portrait, reduced, () => draw(), () => {
+  const combat = battlePanel(root, () => portrait, reduced, () => draw(), () => {
     keys.clear();
-    position = combat.enter(place, place.spawn);
+    position = combat.enter(place, place.spawn, stats, name);
     draw();
   }, () => keys.clear());
   const exit = () => !combat.fighting && combat.playerTurn() ? place.exit(position, talk.storageUnlocked()) : undefined;
@@ -164,7 +148,7 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
       if (!adventure && !place.indoor) outside = position;
       position = next.arrival(place.interior, outside);
       place = next;
-      position = combat.enter(place, position);
+      position = combat.enter(place, position, stats, name);
       labelScene();
       status.hidden = true;
     } catch (error) {
@@ -217,8 +201,8 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
       rotate.textContent = active ? '↷' : 'E ↷';
     }
     const point = scene.draw(position, direction, frame, reduced.matches ? 0 : performance.now() / 1000,
-      active, link, battle, combat.targeting(), motion, cursor, combat.highlighted);
-    combat.positionActors(scene.targetPosition);
+      active, link, battle, combat.targeting(), motion, cursor, combat.highlighted, combat.previewHide);
+    combat.positionActors(scene.targetPosition, scene.moveTarget(cursor));
     if (point) {
       const margin = prompt.offsetWidth / 2;
       const left = point.x * canvas.clientWidth / canvas.width;
@@ -254,7 +238,7 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
   }
   reduced.addEventListener('change', syncMotion);
   document.addEventListener('visibilitychange', syncMotion);
-  position = combat.enter(place, position);
+  position = combat.enter(place, position, stats, name);
   syncMotion();
   function tick(time: number) {
     const dt = Math.min(.05, Math.max(0, time - last) / 1000);
@@ -303,7 +287,7 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
     }
   }
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && combat.targeting()) {
+    if (event.key === 'Escape' && (combat.targeting() || combat.previewHide)) {
       event.preventDefault();
       combat.cancel();
       return;

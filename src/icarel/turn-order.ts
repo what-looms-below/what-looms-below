@@ -1,19 +1,18 @@
 import type { Battle, Participant } from './battle';
 import type { Point } from './map';
 
-function crabPortrait() {
+function crabPortrait(root: string) {
   const image = new Image();
-  image.src = './icarel/coconut-crab.png';
+  image.src = root + 'icarel/coconut-crab.png';
   image.alt = '';
   return image;
 }
 
-export function turnOrder(root: HTMLElement, portrait: HTMLCanvasElement, redraw: () => void) {
+export function turnOrder(root: HTMLElement, portrait: (actor: Participant) => HTMLCanvasElement, redraw: () => void, assetRoot: string) {
   const list = root.querySelector<HTMLOListElement>('.turn-order')!;
   const canvas = root.querySelector<HTMLCanvasElement>('.viewport > canvas')!;
   const label = root.querySelector<HTMLElement>('.actor-highlight')!;
   const entries = new Map<Participant, HTMLLIElement>();
-  portrait.setAttribute('aria-hidden', 'true');
   let project: ((point: Point) => Point) | undefined;
   let cursor: Point | undefined;
   let linked: Participant | undefined;
@@ -50,7 +49,8 @@ export function turnOrder(root: HTMLElement, portrait: HTMLCanvasElement, redraw
     const center = project(actor.position);
     label.style.left = center.x + '%';
     label.style.top = center.y - 100 * (actor.home ? 15 : 37) / canvas.height + '%';
-    const text = actor.home ? actor.name : actor.name + ' · ' + actor.hp + '/' + actor.maxHp + ' HP';
+    const text = actor.home ? actor.name + (actor.withdrawn ? ' · Withdrawn (+2 AC)' : '') :
+      actor.name + ' · ' + actor.hp + '/' + actor.maxHp + ' HP';
     if (label.textContent !== text) label.textContent = text;
   }
 
@@ -74,12 +74,13 @@ export function turnOrder(root: HTMLElement, portrait: HTMLCanvasElement, redraw
     element.addEventListener('focusout', leave);
   }
 
-  function offerAttack(actor: Participant, choose: () => void) {
+  function offerTarget(actor: Participant, choose: () => void, description: string) {
     const row = entries.get(actor);
     if (!row) return;
     const button = document.createElement('button');
     button.type = 'button';
-    button.setAttribute('aria-label', 'Attack ' + actor.name);
+    button.title = description;
+    button.setAttribute('aria-label', description);
     button.onclick = choose;
     row.tabIndex = -1;
     row.append(button);
@@ -112,7 +113,7 @@ export function turnOrder(root: HTMLElement, portrait: HTMLCanvasElement, redraw
     list.hidden = false;
     // Keep portrait nodes stable as participants move and take damage.
     for (const [actor, row] of entries) {
-      if (actor.hp === 0) {
+      if (!battle.order.includes(actor)) {
         if (actor === highlighted) clearHover();
         row.remove();
         entries.delete(actor);
@@ -129,8 +130,10 @@ export function turnOrder(root: HTMLElement, portrait: HTMLCanvasElement, redraw
         const health = document.createElement('div');
         health.className = 'portrait-health';
         health.setAttribute('aria-hidden', 'true');
-        row.append(actor === battle.hero ? portrait : crabPortrait(), health, label);
-        if (actor === battle.hero) row.append(document.createElement('small'));
+        const image = battle.isHero(actor) ? portrait(actor) : crabPortrait(assetRoot);
+        image.setAttribute('aria-hidden', 'true');
+        row.append(image, health, label);
+        if (battle.isHero(actor)) row.append(document.createElement('small'));
         list.append(row);
         entries.set(actor, row);
       }
@@ -139,9 +142,30 @@ export function turnOrder(root: HTMLElement, portrait: HTMLCanvasElement, redraw
       health.style.setProperty('--remaining', ratio * 100 + '%');
       health.classList.toggle('low', ratio <= .25);
       health.classList.toggle('wounded', ratio > .25 && ratio <= .5);
-      row.title = actor.name + ' · Initiative ' + actor.initiative;
+      row.classList.toggle('withdrawn', !!actor.withdrawn);
+      row.classList.toggle('dodging', battle.dodging(actor));
+      const conditions = [actor.hiddenDC && 'Hidden', actor.prone && 'Prone', actor.grappledBy && 'Grappled', battle.holding(actor) && 'Holding'].filter(Boolean);
+      if (battle.isHero(actor) && !actor.hp) conditions.unshift(actor.death.stable ? 'Stable' : 'Dying');
+      if (battle.isHero(actor) && actor.armed) conditions.push('Armed ' + actor.armed.name);
+      const focus = battle.effects.focus(actor);
+      if (focus) conditions.push('◆ ' + focus.spell.name);
+      for (const name of battle.effects.duration(actor)) if (name !== focus?.spell.name) conditions.push(name);
+      if (actor.tempHp) conditions.push('+' + actor.tempHp + ' temp HP');
+      if (battle.medicineHelpers(actor).length) conditions.push('Medicine aid');
+      if (battle.helpers(actor).length) conditions.push(battle.isHero(actor) ? 'Stealth aid' : 'Distracted');
+      row.querySelector('span')!.textContent = [actor.name, ...conditions].join(' · ');
+      row.title = actor.name + ' · Initiative ' + actor.initiative + (actor.withdrawn ? ' · Withdrawn (+2 AC)' : '');
+      row.title += actor.reactionReady ? ' · Reaction available' : ' · Reaction spent';
+      if (battle.dodging(actor)) row.title += ' · Dodging';
+      if (actor.hiddenDC) row.title += ' · Perception DC ' + actor.hiddenDC;
+      if (conditions.length) row.title += ' · ' + conditions.join(' · ');
+      if (battle.isHero(actor) !== battle.isHero(battle.active) && battle.cover(battle.active, actor) === 'total') {
+        row.title += ' · Total cover';
+      }
       const amount = row.querySelector('small');
-      if (amount) amount.textContent = actor.hp + '/' + actor.maxHp;
+      if (amount) amount.textContent = battle.isHero(actor) && !actor.hp ?
+        actor.death.stable ? 'Stable' : 'S ' + actor.death.successes + ' / F ' + actor.death.failures :
+        actor.hp + '/' + actor.maxHp;
       const accessibleHp = amount ? amount.textContent : Math.round(ratio * 100) + '%';
       row.setAttribute('aria-label', row.title + ' · ' + accessibleHp + ' HP');
       if (battle.active === actor) {
@@ -153,7 +177,7 @@ export function turnOrder(root: HTMLElement, portrait: HTMLCanvasElement, redraw
     }
   }
 
-  return { show, link, offerAttack, clearAttacks,
+  return { show, link, offerTarget, clearAttacks,
     get highlighted() { return highlighted; },
     position(current: (point: Point) => Point) {
       project = current;

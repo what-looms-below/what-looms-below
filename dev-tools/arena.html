@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena | What Looms Below</title>
+  <link rel="stylesheet" href="../src/style.css">
+</head>
+<body>
+  <main class="icarel arena">
+    <div class="village-title">
+      <a href="./">← Dev tools</a>
+      <h1>Arena</h1>
+      <div id="actions" hidden>
+        <button id="edit">Edit setup</button>
+        <button id="retry">Restart</button>
+      </div>
+    </div>
+    <div class="viewport">
+      <canvas id="board" tabindex="0" aria-label="Arena. Arrows to select a tile, Enter to place, Delete to erase."></canvas>
+      <p role="status">Loading arena…</p>
+      <canvas id="overview" width="128" height="128" title="Click to move camera" aria-label="64 by 64 map"></canvas>
+    </div>
+    <footer>
+      <div id="setup" class="toolbar" hidden>
+        <select id="piece" aria-label="Unit to place"></select>
+        <span id="cantrip-picks"></span>
+        <span id="counts"></span>
+        <button id="clear">Clear</button>
+        <button id="start">Start battle</button>
+      </div>
+      <div class="toolbar">
+        <span id="help">Click to place · Right-click to erase</span>
+        <span>Drag to pan</span>
+        <button id="center">Center</button>
+        <div class="rotation">
+          <button id="left" aria-label="Rotate left">↶ A</button>
+          <output></output>
+          <button id="right" aria-label="Rotate right">E ↷</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="../src/arena.ts"></script>
+</body>
+</html>

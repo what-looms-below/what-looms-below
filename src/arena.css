@@ -1,0 +1,22 @@
+.arena [hidden] { display: none; }
+.arena .viewport { overflow: hidden; background: #171422; }
+.arena #board { touch-action: none; cursor: crosshair; outline-offset: -3px; }
+.arena #overview {
+  position: absolute; right: .7rem; bottom: .7rem; width: clamp(72px, 13vw, 128px); height: auto;
+  border: 1px solid #dcb476; background: #102323db; cursor: pointer;
+}
+.arena #actions { text-align: right; }
+.arena .toolbar { flex-wrap: wrap; gap: .45rem 1rem; }
+.arena #cantrip-picks { display: contents; }
+.arena #setup select { width: auto; min-height: 42px; padding: .5rem; }
+.arena #start:enabled { color: #172f30; background: #edc680; }
+.arena button:disabled { opacity: .55; cursor: default; }
+.arena .turn-order span { overflow-wrap: anywhere; }
+.arena .viewport p { pointer-events: none; background: #102323df; padding: .6rem; }
+@media (max-width: 720px), (max-height: 570px) {
+  .arena .toolbar, .arena .village-title { gap: .25rem .55rem; padding: .3rem; font-size: .75rem; }
+  .arena button, .arena #setup select { min-height: 32px; padding: .35rem; font-size: .75rem; }
+  .arena .rotation { display: flex; gap: .4rem; }
+  .arena .rotation output { display: none; }
+  .arena h1 { font-size: 1.3rem; }
+}

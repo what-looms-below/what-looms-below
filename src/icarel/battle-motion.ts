@@ -2,7 +2,8 @@ import type { Participant } from './battle.ts';
 import type { Point } from './map.ts';
 
 export interface Motion {
-  kind: 'walk' | 'slash' | 'shoot';
+  element?: string;
+  kind: 'walk' | 'jump' | 'slash' | 'shoot';
   actor: Participant;
   from: Point;
   to: Point;
@@ -12,7 +13,7 @@ export interface Motion {
 // Logical movement is tile-based. Only the displayed feet travel between centers.
 export function footPosition(motion: Motion) {
   const { from, to, progress, kind } = motion;
-  const amount = kind === 'walk' ? progress : kind === 'shoot' ? 0 :
+  const amount = kind === 'walk' || kind === 'jump' ? progress : kind === 'shoot' ? 0 :
     progress < .25 ? -.1 * Math.sin(progress * Math.PI * 4) :
       .38 * Math.sin((progress - .25) * Math.PI / .75);
   return { x: from.x + (to.x - from.x) * amount, y: from.y + (to.y - from.y) * amount };
@@ -27,7 +28,23 @@ export function paintStrike(ctx: CanvasRenderingContext2D, motion: Motion, start
   ctx.translate(start.x, start.y);
   ctx.rotate(Math.atan2(dy, dx));
   ctx.lineCap = 'round';
-  if (ranged) {
+  if (motion.element) {
+    const colors: Record<string, string> = {
+      acid: '#bdff43', cold: '#86ebff', fire: '#ff8238', force: '#b48cff', lightning: '#669cff',
+      necrotic: '#bb75de', poison: '#70db76', psychic: '#ff82d9', radiant: '#ffe174', thunder: '#b8bcff',
+    };
+    const length = Math.hypot(dx, dy);
+    ctx.translate(ranged ? length * t : length, 0);
+    ctx.fillStyle = colors[motion.element];
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 10;
+    for (let i = 0; i < 7; i++) {
+      ctx.globalAlpha = 1 - i / 8;
+      ctx.fillRect(-i * 3, Math.sin(t * 15 + i) * 4 - 3, 7, 7);
+    }
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, -2, 4, 4);
+  } else if (ranged) {
     ctx.translate(Math.hypot(dx, dy) * t, 0);
     ctx.strokeStyle = '#fff3bb';
     ctx.lineWidth = 2;

@@ -17,7 +17,7 @@ function box(ctx: Context, color: string, x: number, y: number, w: number, h: nu
 }
 
 // All floor decoration is in plan coordinates, in pixels from the rear corner.
-function dirt(ctx: Context) {
+export function dirt(ctx: Context) {
   // Stable earth mottling, scuffs and small stone clusters in plan space.
   let seed = 7243;
   function sample(limit: number) {

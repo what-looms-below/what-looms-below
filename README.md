@@ -14,9 +14,25 @@ At the cottage above the short stairs, approach Chief Gourd and press **E** or t
 
 Entering the cellar starts a fresh encounter. The hero rolls a d20 plus their Dexterity modifier and adds proficiency with Alert. The coconut crabs share a d20 roll and take individual turns in map order. The hero wins ties. Portraits on the left show initiative order from top to bottom. A gold frame and arrow mark the current turn, matching the gold ring on the map. A health bar beneath each portrait shows remaining HP. Only your portrait shows current and maximum HP as numbers. Hover over a portrait or a character on the map to highlight the portrait and the occupied grid tile in mint. You can also Tab through the portraits. The bottom bar shows the round, active participant and remaining movement.
 
-The grid stays visible during battle. Mint tiles show every destination within your remaining movement. Hover over one to preview the route in gold. Each dot marks a 5-foot step. Click or tap a tile to walk there, or press a direction once per step. Press two directions together to follow a grid edge. Diagonal steps also cost 5 feet and require both sides of the diagonal to be clear. Select **End turn** even if you have movement left. Each crab follows a shortest available route toward you, moving up to three squares and stopping beside you. A coconut crab is a Small Beast with AC 10, 5 HP and speed 15 ft.
+The grid stays visible during battle. Mint tiles show every destination within your remaining movement. Hover over one to preview the route in gold. Each dot marks one square. Click or tap a tile to walk there, or press a direction once per step. Press two directions together to follow a grid edge. Diagonal steps cost the same as straight steps and require both sides of the diagonal to be clear. Select **End turn** even if you have movement left. Use **Dash** instead of **Attack** to add your Speed to your remaining movement for this turn, even after moving. A crab that can get beside a hero using its regular movement attacks. Otherwise it uses Dash to follow the cheapest available route for up to 15 more feet of movement, stopping beside a hero without attacking. A coconut crab is a Small Beast with AC 10, 5 HP and speed 15 ft.
 
-Choose a weapon in the bottom bar. The first weapon in your class kit is equipped by default, followed by any background weapons. If you took only gold, use an unarmed strike. The numbers next to a weapon show the attack bonus and damage. Versatile weapons use two hands when possible. A thrown spear uses a d6. Bows and thrown weapons use range and disadvantage at long range or when threatened. Ammunition, thrown weapon inventory, cover and weapon mastery effects are not tracked.
+Leaving an opponent’s 5-foot reach can provoke an **opportunity attack** just before the step. Crabs react automatically. For each eligible hero, choose a melee weapon and **Use reaction**, or **Pass** to save the reaction. A knockout cancels the move. Reactions refresh at the start of each combatant’s own turn. Hover over an initiative portrait to check availability.
+
+Whenever a crab dies, each surviving crab independently has a 65% chance to flee on its next turn. It uses Dash to get as far as possible from the nearest hero, then resumes normal behavior on later turns. Fleeing can provoke opportunity attacks.
+
+**Dodge** spends your action. Until your next turn starts, visible attackers have disadvantage against you, including on opportunity attacks, and you have advantage on Dexterity saves. A blue shield on your portrait marks Dodge. The benefit ends if you are incapacitated or your Speed drops to zero. Spending all your movement is fine.
+
+**Disengage** spends your action and prevents your movement from provoking opportunity attacks for the rest of this turn. You can use it after moving, before taking the step that would leave an enemy's reach.
+
+Each combatant has one bonus action per turn, separate from their main action. An injured Fighter can use **Second Wind** to regain 1d10 + 1 HP, up to maximum HP. The button shows remaining uses. Each fresh encounter starts with two uses per Fighter. Rest recovery is not yet modeled.
+
+Choose a known attack cantrip under **Cantrips** in the weapon menu and press **Cast**. Casting spends your action without using a spell slot. The menu shows range and either an attack bonus or the target's saving throw DC. Class, Pact of the Tome, species and Magic Initiate choices use their own spellcasting abilities. Utility and defensive spells stay out of this menu. Opportunity attacks remain melee weapon attacks.
+
+**Acid Splash** centers on a selected enemy. Everyone within 5 feet, including allies and the caster, makes a separate Dexterity save. **True Strike** uses the chosen weapon and deals radiant damage. Choose a damage type for **Sorcerous Burst** before casting. **Produce Flame** also spends a bonus action to light the flame on first use. With a suitable weapon, **Shillelagh** has its own bonus action button and adds an enchanted attack for 10 rounds.
+
+A Coconut Crab uses **Withdraw** after dashing if it ends up next to a standing hero. After attacking, even on a miss, it withdraws if it moved this turn or is still next to a standing hero. Its eyes remain visible above the coconut, and its AC increases from 10 to 12 until it moves or attacks.
+
+Choose a weapon in the bottom bar. The first weapon in your class kit is equipped by default, followed by any background weapons. If you took only gold, use an unarmed strike. The numbers next to a weapon show the attack bonus and damage. Versatile weapons use two hands when possible. A thrown spear uses a d6. Bows and thrown weapons have disadvantage at long range. An enemy within 5 feet (including diagonally) gives you disadvantage on ranged weapon and spell attacks, even against a different target. Dashed red markers indicate this penalty. Roll two d20s and keep the lower, even with multiple sources of disadvantage. The battle log shows both dice. Melee attacks and saving throws are unaffected. Ammunition and depletion of thrown weapons are not tracked.
 
 Select **Attack** before or after moving to highlight all enemies in range. Click or tap a highlighted enemy on the map or its orange portrait in the initiative list, or use Tab and Enter. Press **Escape** or select **Cancel** to return to movement without spending your attack. A miss also spends the attack. The die shows the natural roll. The **Battle log** in the upper right groups attacks by round. Each entry names the attacker, target and weapon, gives the final roll including modifiers, and describes the outcome without revealing enemy stats. Crabs attack adjacent heroes with Claw (STR 6, +0 to hit, 1d4−2 damage, minimum zero). At zero HP a combatant leaves the encounter. Defeat all crabs to walk freely, or choose **Retry** after a defeat to reset positions and HP and roll initiative again. Combat does not overwrite your saved character.
 
@@ -96,3 +112,95 @@ Export JSON before leaving the page. A multi-scene project saves as version 2 wi
 ## GitHub Pages
 
 The included workflow builds and deploys pushes to `main`. In the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source. The build uses relative asset paths so it can be served from a repository subpath. Once deployed, the default address is `https://<organization>.github.io/<repository>/`.
+
+## Two-weapon fighting and mastery
+
+After attacking with a Light weapon, choose a different Light weapon for one extra attack this turn. Two separate daggers or handaxes qualify. **Off-hand** costs a bonus action. A shield or a hand holding a grapple prevents it. You can move between attacks. The extra attack omits positive ability damage unless you have the Two-Weapon Fighting style. Negative modifiers still apply.
+
+The weapon picker shows mastery only for weapons you trained with and own. The battle log reports the effects.
+
+| Mastery | Combat effect |
+| --- | --- |
+| Cleave | After a melee hit, choose a second enemy adjacent to both you and the first target before moving. Omit positive ability damage. On an opportunity attack, select the secondary target in the reaction prompt. |
+| Graze | On a miss, deal damage equal to your attack ability modifier, minimum zero. |
+| Nick | Use the mastered weapon for the Light follow-up to keep your bonus action. |
+| Push | Choose 0, 5 or 10 feet before attacking. Obstacles and occupied tiles stop the push. |
+| Sap | The target has disadvantage on its next attack before your next turn. |
+| Slow | A damaging hit reduces Speed by 10 feet until your next turn. Repeated Slow hits do not stack. |
+| Topple | On a hit, the target makes a Constitution save or falls prone. |
+| Vex | A damaging hit gives you advantage on your next attack against the same target before the end of your next turn. |
+
+Uncheck **Use mastery** to skip Graze, Topple or Slow. Cleave and Light attacks are optional and cannot chain.
+
+To try **Vex** and **Nick** together in the arena, place a Fighter with **Twin blades**. Attack with the shortsword first, then use the scimitar for the Nick attack. If the first hit damaged the same target, the second attack gets advantage unless a source of disadvantage cancels it. Starting with the scimitar makes the shortsword follow-up cost a bonus action instead.
+
+## Level 1 combat spells
+
+In Arena setup choose prepared **L1** spells alongside cantrips before placing a caster. In the campaign the same battle controls read the character's prepared spells and Magic Initiate choices. At level 1, spellcasting classes start each encounter with two slots, except Warlocks who have one. Rangers also have two free Hunter’s Mark casts. Free uses are spent first. A caster can spend one slot per turn and can still use cantrips when out of slots.
+
+Choose a spell and press **Cast L1**. Hover or focus a target to see the affected creatures. Area spells aim at a creature and can hit allies. For Bless and Bane choose up to three targets. For Magic Missile you can click the same target repeatedly. **Cast now** sends any remaining darts to your last target. Escape cancels before casting.
+
+**Arm** sets up a reaction (Shield, Hellish Rebuke) or an on-hit bonus action (Divine Smite, Searing Smite, Ensnaring Strike). Arming is free. The first valid trigger automatically spends the resource. **Disarm** cancels the setup. On-hit selections last through this turn and reactions until your next turn. Shield only triggers when +5 AC can stop a hit.
+
+**◆** marks concentration. Choose **End** to release it, or cast a different concentration spell to replace it. Damage triggers a Constitution save against half the damage rounded down, minimum 10 and maximum 30. Temporary HP absorb damage without skipping this check. Incapacitation ends concentration immediately. The log shows saves, and initiative shows concentration and effects. Fog, vines and grease also mark the floor.
+
+The current combat list has 39 spells including Hunter’s Mark. Command uses Halt, Hex penalizes Dexterity checks, Chromatic Orb chooses the first eligible secondary enemy, and Dissonant Whispers uses straight-line retreat without opportunity attacks. Goodberries stay with their caster. The game assumes components are available. Exploration, inventory, summon and illusion mechanics remain separate work.
+
+The original concept illustration is in [level-one-concept.png](concept-art/icarel/level-one-concept.png) and the 16-frame pixel effect sheet is in [level-one.png](public/icarel/level-one.png). Both were generated with OpenAI image generation for this game.
+
+## Utilize
+
+Start the default Arena battle with the Fighter beside the red pickaxe lever. Choose **Utilize** within 5 feet to spend your action and open the stone door. The handle turns turquoise. Use it again on a later turn to close the door. An occupied doorway prevents closing and costs no action. The lever provides half cover. The stone door and posts block movement and sight, while the open center allows passage and attacks.
+
+In setup, choose **Pickaxe lever + stone door** to move or restore the linked pair. The door is four tiles along +Y from the lever and needs three empty tiles in a row. Erasing either removes both. Restart resets the door to closed. The four original sprite frames in `public/icarel/mine-gate.png` were generated for this game with OpenAI image generation.
+
+## Help
+
+With another living hero in the party, choose **Help** and select a target within 5 feet on the map or in initiative order. Cancel with Escape before choosing to keep your action. Help spends the main action. Unused assistance expires at the start of the helper’s next turn.
+
+- **Distract** an enemy to give the next ally who makes an attack roll against it advantage. The ally may attack from a distance. An opportunity attack counts. The helper’s own attacks and effects that require saving throws leave the distraction in place.
+- **Stealth** lets a hero proficient in Stealth assist an adjacent ally’s next Hide check. The ally may move into concealment before rolling.
+- **Medicine** lets a proficient hero assist another conscious ally's next first aid check. Arena Clerics have Medicine training. When trained in both skills, use the skill selector beside Help.
+- **First aid** is available to everyone. Choose a dying ally to attempt a DC 10 Wisdom (Medicine) check. Success stabilizes them at 0 HP. A failed check leaves their saves unchanged.
+
+Assistance cancels disadvantage and is consumed on the roll even if it fails. Multiple helpers cannot grant extra dice.
+
+## Death saving throws
+
+At 0 HP a hero falls unconscious and prone, stays in initiative and automatically rolls a death save at the start of each turn. The portrait tracks successes (S) and failures (F). A 10 or higher succeeds. Three successes stabilize the hero and three failures kill them. A natural 1 counts as two failures. A natural 20 restores 1 HP and the hero can act immediately.
+
+Stabilizing clears the counters. Stable heroes skip turns. Damage at 0 HP ends stability and adds a failure, or two on a critical hit. Excess damage equal to or greater than maximum HP kills outright. Crabs focus on conscious heroes. If everyone falls, saves continue until someone revives or all survivors are stable. If enemies remain at that point, the party loses. After victory, the game skips ahead and each stable hero regains 1 HP after 1d4 hours.
+
+## Hide and sightlines
+
+Hover over **Hide** or focus it with the keyboard to preview enemy sight. Click it to pin the overlay while walking. Point at a reachable tile to inspect that destination, or move off the board to inspect your current tile. Solid red lines and open eyes identify enemies with a clear view. Dashed mint lines and crossed eyes show broken sightlines. Press Escape to close the preview without spending an action.
+
+- A crescent marks reachable darkness. Purple tiles with a slash are dim. Dim light alone is insufficient.
+- A mint shield marks reachable cover that conceals you from every enemy. Heroes can duck behind barrels and pillars, or storage bins, the workbench and the wreck in the cellar. Crates and intervening creatures give insufficient cover.
+- **Hide here** spends the action on a DC 15 Dexterity (Stealth) check from your actual position. Chain mail imposes disadvantage. The check includes proficiency and expertise where applicable.
+
+A hidden hero's Stealth total becomes the Perception DC. Crabs pursue known heroes and search by sound when everyone is hidden. Entering an exposed square, being found, attacking or casting a verbal spell reveals you. Unseen attackers have advantage, attacking a target you cannot see imposes disadvantage, and opportunity attacks require sight. Ordinary darkness uses fixed shadow patches in the arena and shadowed corners in the cellar. Darkvision and the light from Produce Flame and Starry Wisp affect visibility.
+
+## Shove, Grapple and Prone
+
+Choose **Unarmed actions** in the attack picker and select an adjacent enemy. The target uses its better Strength or Dexterity save against 8 + proficiency bonus + Strength modifier. Monks can use Dexterity. A tie resists the attempt. These options spend the Attack action even on a successful save.
+
+- **Shove 5 ft** pushes the target straight away without provoking opportunity attacks. A blocked landing square prevents that push.
+- **Knock Prone** gives attackers within 5 feet advantage and more distant attackers disadvantage. Prone creatures have disadvantage on their attacks. Opposing modifiers cancel. Crabs stand on their next turn if able.
+- **Grapple** sets the crab's Speed to zero. Moving drags it at a fixed offset for an extra 5 feet per square. Both paths must be open. Use **Release** during your turn to let go for free. Each held crab spends its action trying to escape with Acrobatics. A grapple also ends if the grappler falls or the target is pushed out of reach.
+
+The current equipment model allows one grapple per hero. Grabbing frees a hand automatically. Two-handed weapons are unavailable during a hold, and a shield leaves only unarmed strikes for physical weapon attacks. Crabs are Small and within the grapple and shove size limit for every playable hero.
+
+**Drop prone** costs no action. Crawling costs an extra 5 feet per square. **Stand up** costs half your Speed rounded down. These movement costs add to the cost of difficult terrain.
+
+## Combat arena
+
+Open **Dev tools → Arena** to set up a 64 × 64 battle. Choose a hero class or Coconut Crab and click to place or replace a unit. Pick prepared level 1 spells and class combat cantrips before placing each caster. Right-click or use the eraser to remove one. Use the arrow keys and Enter for keyboard placement. Heroes automatically train their first eligible kit weapons up to their class limit. Fighters can switch between Standard, Twin blades, Paired axes and Heavy before placement. Twin blades and Paired axes use Two-Weapon Fighting. Other classes use the first class kit. The arena uses fixed Human Criminal test stats (STR 14, DEX 17, CON 12, INT 16, WIS 14, CHA 16).
+
+The arena opens with a Fighter, two Coconut Crabs and six cover objects. Pick a crate, barrel or pillar from the placement menu to add or replace cover. All three block movement. Erase them like units or use **Clear** to remove all units and cover. Drag the map or click the overview to pan, press A/E to rotate, and use **Center** to return to the active unit.
+
+Cover is checked from attacker to target along a line between tile centers. Touching only a corner does not count. A creature or crate grants half cover (+2 to AC and Dexterity saves), a barrel grants three-quarters cover (+5), and a pillar grants total cover, preventing direct targeting. Only the strongest cover applies. Target badges show the applied bonus. Sacred Flame ignores partial cover. Rotate the camera to see behind props without changing the cover calculation.
+
+Loose slate marks difficult terrain. Entering a rocky square costs 10 feet, including diagonals. Returning to clear floor costs 5 feet. Reachable rocks have amber outlines. Route previews and crab movement use the cheapest available path, including during Dash and flight. The original concept and source art are in `concept-art/icarel`, with the 56 × 28 transparent sprite in `public/icarel/loose-rocks.png`.
+
+Start with at least one unit per side. The arena uses the in-game battle panel, movement previews, dice, animations and automatic crab turns. Click a mint tile to walk or use ZQSD / arrows, combining keys to move along a diamond edge. Choose a weapon and press **Attack**, then select a target on the map or in initiative order. **Restart** rerolls initiative from the original positions. **Edit setup** restores those positions for changes. Setups last until the page reloads.

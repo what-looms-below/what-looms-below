@@ -45,3 +45,9 @@ test('great weapon fighting raises low dice and savage attacker keeps the better
   const rolls = [15, 2, 1, 6, 1];
   assert.equal(resolveAttack({ ...weapon, savage: true }, 10, false, () => rolls.shift()!).damage, 11);
 });
+
+test('only Fighter kits grant Second Wind', () => {
+  for (const job of Object.keys(classes) as CharacterClass[]) {
+    assert.equal(kit(job).fighterLevel, job === 'Fighter' ? 1 : undefined);
+  }
+});

@@ -1,3 +1,7 @@
+import { inArea } from './spell-effects';
+import type { StoneGate } from './stone-gate.ts';
+import { coverObjects, type CoverObject } from './cover';
+import { shadeFloor, sightMarker, sightRays } from './sight-overlay';
 import { npcArt } from './npc-art';
 import type { Npc } from './dialogue';
 import type { Location } from './locations';
@@ -118,28 +122,69 @@ function drawRoute(ctx: CanvasRenderingContext2D, start: Point, steps: Point[]) 
   ctx.restore();
 }
 
-export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteAppearance, initial: Location) {
+export async function heroArt(renderer: OverworldRenderer, appearance: SpriteAppearance) {
+  const strips = await Promise.all(directions.map(direction => renderer.walkStrip(appearance, direction)));
+  const bands = bodyBands(appearance.species);
+  const poses = new Map<string, HTMLCanvasElement[]>();
+  async function combatPoses() {
+    await Promise.all((['idle', 'slash', 'shoot'] as const).map(async pose => {
+      if (poses.has(pose)) return;
+      // Optional layers in older LPC outfits can lack an animation. Keep the walking art usable.
+      const rows = await Promise.all(directions.map(d => renderer.animationStrip(appearance, d, pose)))
+        .catch(() => strips);
+      poses.set(pose, rows);
+    }));
+  }
+  function draw(ctx: CanvasRenderingContext2D, point: Point, direction: Direction, frame: number,
+    time: number, idle: boolean, heroMotion?: Motion) {
+    const x = Math.round(point.x), y = Math.round(point.y);
+    ctx.fillStyle = '#532e4777';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 15, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const lift = heroMotion?.kind === 'jump' ? Math.round(160 * heroMotion.progress * (1 - heroMotion.progress)) : 0;
+    const pose = heroMotion?.kind ?? (idle && time ? 'idle' : 'walk');
+    const rows = poses.get(pose) ?? strips;
+    const strip = rows[directions.indexOf(direction)];
+    const count = strip.width / frameSize;
+    let column = frame;
+    if (heroMotion) {
+      column = rows === strips ? 1 + Math.floor(heroMotion.progress * 4) % (count - 1) :
+        Math.min(count - 1, Math.floor(heroMotion.progress * count));
+    } else if (pose === 'idle') column = Math.floor(time * 1.65) % 2;
+    for (const band of bands) {
+      ctx.drawImage(strip, column * frameSize, band.sourceY, frameSize, band.rows,
+        x - frameSize / 2 + band.x, y - lift - previewHeight + 5 + band.y, band.width, band.height);
+    }
+  }
+  return { draw, combatPoses };
+}
+
+export interface SceneLayout {
+  gate?: StoneGate;
+  gateArt: HTMLImageElement;
+  coverArt: HTMLImageElement;
+  obstacles: CoverObject[];
+  root: string;
+  focus: Point;
+  floor: (ctx: CanvasRenderingContext2D, angle: number, grid: boolean, images: Atlases) => void;
+  heroes: { position: Point; art: Awaited<ReturnType<typeof heroArt>>; direction: Direction }[];
+  crabs: Prop[];
+}
+
+export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppearance | SceneLayout, initial: Location) {
+  const layout = 'floor' in source ? source : undefined;
   const ctx = canvas.getContext('2d')!;
-  const renderer = new OverworldRenderer();
-  const images = loadAtlases('./icarel/');
-  const [strips] = await Promise.all([
-    Promise.all(directions.map(direction => renderer.walkStrip(appearance, direction))),
+  const renderer = new OverworldRenderer(layout?.root);
+  const images = loadAtlases((layout?.root ?? './') + 'icarel/');
+  const [playerArt] = await Promise.all([
+    'floor' in source ? undefined : heroArt(renderer, source),
     Promise.all(Object.values(images).map(image => image.decode())),
   ]);
   const art = new Map<Npc['look'], Awaited<ReturnType<typeof npcArt>>>();
-  const bands = bodyBands(appearance.species);
-  const poses = new Map<string, HTMLCanvasElement[]>();
   let place = initial;
   async function enter(next: Location) {
-    if (next.interior === 'cellar') {
-      await Promise.all((['idle', 'slash', 'shoot'] as const).map(async pose => {
-        if (poses.has(pose)) return;
-        // Optional layers in older LPC outfits can lack an animation. Keep the walking art usable.
-        const rows = await Promise.all(directions.map(d => renderer.animationStrip(appearance, d, pose)))
-          .catch(() => strips);
-        poses.set(pose, rows);
-      }));
-    }
+    if (next.interior === 'cellar') await playerArt?.combatPoses();
     for (const { look } of next.npcs) {
       if (!art.has(look)) art.set(look, await npcArt(renderer, look));
     }
@@ -151,7 +196,8 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
   function landscape(focus: Point) {
     const custom = place.world;
     const world = custom?.objects ?? [...props, ...vegetation()];
-    const { canvas: terrain, breakers, ocean } = paintTerrain(angle, grid, custom, focus, place.interior ? (ctx, view, grid) =>
+    const { canvas: terrain, breakers, ocean } = paintTerrain(angle, grid, custom, focus, layout ?
+      (ctx, view, grid) => layout.floor(ctx, view, grid, images) : place.interior ? (ctx, view, grid) =>
       drawFloor(ctx, view, grid, place.interior!, images, place.decorations) : undefined);
     const ground = terrain.getContext('2d')!;
     const items = world.map(prop => sprite(prop, angle, images, place.height)).sort((a, b) => a.depth - b.depth);
@@ -213,7 +259,7 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       scene = undefined;
     },
     draw(player: Point, direction: Direction, frame: number, time: number, active?: Npc, link?: Point,
-      battle?: Battle, targeting = false, motion?: Motion, cursor?: Point, inspected?: Participant) {
+      battle?: Battle, targeting = false, motion?: Motion, cursor?: Point, inspected?: Participant, previewHide = false) {
       action = motion;
       player = displayed(player);
       const { world: custom, height: heightAt, npcs } = place;
@@ -223,8 +269,9 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       const offset = (size: number, focus: number, point: number) =>
         Math.round(size / 2 - Math.max(point - size * .29, Math.min(point + size * .29, focus)));
       const fixed = battle && !battle.finished;
-      const dx = offset(canvas.width, center.x, fixed ? center.x : hero.x);
-      const dy = offset(canvas.height, center.y - (place.indoor ? 42 : 28), fixed ? center.y : hero.y - 30);
+      const camera = layout && project(layout.focus, 0, angle);
+      const dx = camera ? Math.round(canvas.width / 2 - camera.x) : offset(canvas.width, center.x, fixed ? center.x : hero.x);
+      const dy = camera ? Math.round(canvas.height / 2 - camera.y) : offset(canvas.height, center.y - (place.indoor ? 42 : 28), fixed ? center.y : hero.y - 30);
       const focus = { x: Math.round(canvas.width / 2 - dx), y: Math.round(canvas.height / 2 - dy) };
       if (!scene || (custom && (Math.abs(scene.focus.x - focus.x) > origin / 3 ||
           Math.abs(scene.focus.y - focus.y) > origin / 3))) {
@@ -232,7 +279,7 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       }
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(1, 0, 0, 1, dx, dy);
-      if (place.indoor) {
+      if (place.indoor || layout) {
         ctx.fillStyle = '#171422';
         ctx.fillRect(-dx, -dy, canvas.width, canvas.height);
       } else if (scene.water) {
@@ -242,6 +289,7 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
       drawFoam(ctx, scene.breakers, time);
       if (scene.distantBoat) drawSprite(ctx, scene.distantBoat, time);
       ctx.drawImage(scene.terrain, scene.focus.x - origin, scene.focus.y - origin);
+      if (custom && battle && !battle.finished) shadeFloor(ctx, custom, battle, angle, previewHide);
       if (place.interior === 'house') windows(ctx, angle, images, time);
       const highlight = custom && link && entrancePath(place.interior, link, angle, heightAt(link));
       const foreground = place.interior === 'cellar' && angle === 1;
@@ -274,13 +322,34 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
           ctx.lineTo(p.x, p.y + h);
           ctx.closePath();
         }
+        for (const effect of battle.effects.effects) {
+          const name = effect.spell.name;
+          if (!['Grease', 'Entangle', 'Fog Cloud'].includes(name)) continue;
+          for (let x = effect.center.x - 4; x <= effect.center.x + 4; x++) {
+            for (let y = effect.center.y - 4; y <= effect.center.y + 4; y++) {
+              const tile = { x, y };
+              if (!inArea(name, effect.caster.position, effect.center, tile)) continue;
+              const p = project(tile, 0, angle);
+              tilePath(p);
+              ctx.fillStyle = name === 'Entangle' ? '#3d8829aa' : name === 'Fog Cloud' ? '#d6e0e9ab' : '#261e47aa';
+              ctx.fill();
+              ctx.fillStyle = name === 'Entangle' ? '#bcf578' : '#ffffffaa';
+              ctx.fillText(name === 'Entangle' ? '❧' : name === 'Fog Cloud' ? '≋' : '∿', p.x - 5, p.y + 3);
+            }
+          }
+        }
         for (const tile of targeting || motion ? [] : battle.moves()) {
           const p = project(tile, heightAt(tile), angle);
           targets.push({ x: p.x + dx, y: p.y + dy, tile });
+          if (previewHide) {
+            sightMarker(ctx, p, battle.concealment(tile));
+            continue;
+          }
           tilePath(p, 1);
-          ctx.fillStyle = '#61ffe544';
+          const rough = battle.difficult(tile);
+          ctx.fillStyle = rough ? '#ffb45224' : '#61ffe544';
           ctx.fill();
-          ctx.strokeStyle = '#9bffdf';
+          ctx.strokeStyle = rough ? '#ffca76' : '#9bffdf';
           ctx.stroke();
         }
         ctx.lineWidth = 2;
@@ -303,31 +372,32 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
         }
         ctx.restore();
       }
-      const x = Math.round(hero.x), y = Math.round(hero.y);
       function drawHero() {
-        if (battle?.hero.hp === 0) return;
-        ctx.fillStyle = '#532e4777';
-        ctx.beginPath();
-        ctx.ellipse(x, y, 15, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        const heroMotion = battle && motion?.actor === battle.hero ? motion : undefined;
-        const pose = heroMotion?.kind ?? (battle && !battle.finished && time ? 'idle' : 'walk');
-        const rows = poses.get(pose) ?? strips;
-        const strip = rows[directions.indexOf(direction)];
-        const count = strip.width / frameSize;
-        let column = frame;
-        if (heroMotion) {
-          column = rows === strips ? 1 + Math.floor(heroMotion.progress * 4) % (count - 1) :
-            Math.min(count - 1, Math.floor(heroMotion.progress * count));
-        } else if (pose === 'idle') column = Math.floor(time * 1.65) % 2;
-        for (const band of bands) {
-          ctx.drawImage(strip, column * frameSize, band.sourceY, frameSize, band.rows,
-            x - frameSize / 2 + band.x, y - previewHeight + 5 + band.y, band.width, band.height);
-        }
+        if (battle?.hero.death.dead) return;
+        playerArt?.draw(ctx, hero, direction, frame, time, !!battle && !battle.finished,
+          motion?.actor === battle?.hero ? motion : undefined);
       }
       let prompt: Point | undefined;
       const onApproach = foreground && player.x > 6 && player.y < 5;
-      const actors = [{ ...hero, draw: () => { if (!onApproach) drawHero(); } }];
+      const actors = layout ? [] : [{ ...hero, draw: () => { if (!onApproach) drawHero(); } }];
+      for (const member of layout?.heroes ?? []) {
+        const point = project(displayed(member.position), 0, angle);
+        const moving = motion?.actor.position === member.position ? motion : undefined;
+        const actor = battle?.heroes.find(hero => hero.position === member.position);
+        actors.push({ ...point, draw() {
+          ctx.save();
+          if (actor?.hp === 0) ctx.globalAlpha = 0.55;
+          member.art.draw(ctx, point, member.direction, 0, time, true, moving);
+          ctx.restore();
+          if (actor?.hp === 0) {
+            ctx.save();
+            ctx.fillStyle = actor.death.stable ? '#87ebd4' : '#ff907d';
+            ctx.fillRect(point.x - 7, point.y - 74, 14, 4);
+            ctx.fillRect(point.x - 2, point.y - 79, 4, 14);
+            ctx.restore();
+          }
+        } });
+      }
       for (const npc of npcs) {
         const point = project(npc, heightAt(npc), angle);
         const left = Math.round(point.x), feet = Math.round(point.y);
@@ -343,13 +413,21 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
         } });
       }
       const people = actors.slice();
-      for (const item of scene.crabs) {
+      for (const item of layout ? layout.crabs.map(prop => sprite(prop, angle, images, heightAt)) : scene.crabs) {
         const crab = battle?.crabs.find(actor => actor.home === item.prop);
         if (battle && !crab) continue;
         const moving = crab && motion?.actor === crab ? motion : undefined;
         const beat = time ? Math.sin(time * 3 + item.prop.x * 2 + item.prop.y) : 0;
         const stride = moving ? Math.round(moving.progress * 8) : Math.round(beat);
-        const pose = crab ? { ...displayed(crab.position), frame: 2, width: 32, stride } : crabPose(item.prop, player, time);
+        // The attack animation starts before the attack roll resolves.
+        const tucked = crab?.withdrawn && !moving;
+        const pose = crab || layout ? { ...displayed(crab?.position ?? item.prop),
+          frame: tucked ? 1 : 2, width: tucked ? 26 : 32, stride } : crabPose(item.prop, player, time);
+        if (crab?.grappledBy && motion?.kind === 'walk' && motion.actor === crab.grappledBy) {
+          const feet = footPosition(motion);
+          pose.x += feet.x - motion.to.x;
+          pose.y += feet.y - motion.to.y;
+        }
         const point = project(pose, heightAt(pose), angle);
         actors.push({ ...point, draw() {
           ctx.fillStyle = '#381e4366';
@@ -357,9 +435,63 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
           ctx.ellipse(point.x, point.y, 12, 4, 0, 0, Math.PI * 2);
           ctx.fill();
           const snap = moving?.kind === 'slash' ? Math.sin(moving.progress * Math.PI) : 0;
+          if (crab?.glowing) {
+            const light = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, halfWidth * 2);
+            light.addColorStop(0, '#ffef8777');
+            light.addColorStop(1, '#fff1aa00');
+            ctx.fillStyle = light;
+            ctx.fillRect(point.x - 56, point.y - 56, 112, 112);
+          }
+          ctx.save();
+          if (crab?.prone) {
+            ctx.translate(point.x, point.y - 12);
+            ctx.rotate(Math.PI);
+            ctx.translate(-point.x, -point.y + 12);
+          }
           if (pose.frame === 2) walkCrab(ctx, item.atlas, point, pose.stride, snap);
           else drawSprite(ctx, { ...item, ...point, bottom: Math.round(point.y + 1), index: pose.frame, width: pose.width }, time);
+          ctx.restore();
         } });
+      }
+      if (layout) {
+        const units = actors.slice();
+        if (layout.gate) {
+          const { gate, gateArt } = layout;
+          const frame = gateArt.naturalWidth / 2;
+          const sourceX = battle?.gateOpen ? frame : 0;
+          for (const tile of [gate.doorway, gate.lever]) {
+            const point = project(tile, 0, angle);
+            const door = tile === gate.doorway;
+            const width = door ? 110 : 62;
+            const height = door ? 118 : 66;
+            actors.push({ ...point, draw() {
+              const fade = units.some(unit => unit.depth < point.depth &&
+                Math.abs(unit.x - point.x) < (door ? width / 2 : 20) && unit.y > point.y + 12 - height);
+              ctx.save();
+              ctx.translate(point.x, point.y);
+              if (door && angle % 2) ctx.scale(-1, 1);
+              if (fade) ctx.globalAlpha = .45;
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(gateArt, sourceX, door ? 0 : frame, frame, frame,
+                -width / 2, (door ? 18 : 12) - height, width, height);
+              ctx.restore();
+            } });
+          }
+        }
+        for (const object of layout.obstacles) {
+          const point = project(object, 0, angle);
+          const frame = coverObjects[object.kind].frame;
+          actors.push({ ...point, draw() {
+            const height = [38, 58, 90][frame];
+            const fade = units.some(unit => unit.depth < point.depth &&
+              Math.abs(unit.x - point.x) < 38 && unit.y > point.y + 10 - height);
+            ctx.save();
+            if (fade) ctx.globalAlpha = .42;
+            ctx.drawImage(layout.coverArt, frame * 56, 0, 56, 90, point.x - 28, point.y - 78, 56, 90);
+            ctx.restore();
+          } });
+        }
       }
       actors.sort((a, b) => a.depth - b.depth);
       let index = 0;
@@ -388,11 +520,14 @@ export async function createScene(canvas: HTMLCanvasElement, appearance: SpriteA
         if (onApproach) drawHero();
       }
       const destination = moveTarget(cursor);
+      if (previewHide && battle && !motion) {
+        sightRays(ctx, battle, destination ?? battle.active.position, tile => project(tile, heightAt(tile), angle));
+      }
       if (battle && destination) {
         const path = battle.pathTo(destination);
-        drawRoute(ctx, hero, path.map(tile => project(tile, heightAt(tile), angle)));
+        drawRoute(ctx, layout ? project(battle.active.position, 0, angle) : hero, path.map(tile => project(tile, heightAt(tile), angle)));
       }
-      if (motion && motion.kind !== 'walk') {
+      if (motion && (motion.kind === 'slash' || motion.kind === 'shoot')) {
         const start = project(motion.from, heightAt(motion.from), angle);
         const end = project(motion.to, heightAt(motion.to), angle);
         start.y -= motion.actor.home ? 10 : 21;

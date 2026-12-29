@@ -16,9 +16,9 @@ const frames = { walk: stride + 1, idle: 2, slash: 6, shoot: 13 };
 type Pose = keyof typeof frames;
 const stepMilliseconds = 115;
 
-async function loadSheet(path: string, pose: Pose) {
+async function loadSheet(root: string, path: string, pose: Pose) {
   const image = new Image();
-  image.src = './lpc-generator/spritesheets/' + path + '/' + pose + '.png';
+  image.src = root + 'lpc-generator/spritesheets/' + path + '/' + pose + '.png';
   await image.decode();
   if (image.width !== frameSize * frames[pose] || image.height !== directions.length * frameSize) {
     throw new Error('Unexpected LPC animation sheet: ' + path);
@@ -92,6 +92,7 @@ function revealMuzzle(row: CanvasRenderingContext2D, head: CanvasImageSource, di
 }
 
 export class OverworldRenderer {
+  constructor(private readonly root = './') {}
   private readonly sheets = new Map<string, Promise<HTMLImageElement>>();
   // Only keep the last dye selection per layer while the color picker is moving.
   private readonly tinted = new Map<string, { key: string; sheet: HTMLCanvasElement }>();
@@ -105,7 +106,7 @@ export class OverworldRenderer {
     const id = path + '/' + pose;
     let source = this.sheets.get(id);
     if (!source) {
-      source = loadSheet(path, pose).catch(error => {
+      source = loadSheet(this.root, path, pose).catch(error => {
         this.sheets.delete(id);
         throw error;
       });
