@@ -14,4 +14,10 @@ For detailed camera planning use `skills/wlb-concept-art/SKILL.md`; for assets a
 5. Keep useful source concept art when appropriate, put runtime assets in the established location and update atlas or drawing code. Confirm the production build includes referenced assets and relative paths work under the Pages subpath. Document third-party provenance, licenses and attribution in `public/sprite-credits.txt` or appropriate credits.
 6. For character sprites inspect the LPC workflow and `scripts/prepare-sprite-generator.mjs`; follow upstream asset licenses and credits. The generator is a separate tool and its edits do not automatically change game characters.
 
+## Enemy animation requirements
+
+- Every enemy must have a looping idle animation and a distinct movement animation before it is considered complete. Match locomotion: walkers step, crawlers crawl, and flying creatures hover at rest and fly when moving. A static image translated across tiles is not a movement animation.
+- Use a stable body pivot and separate ground shadow. Keep silhouettes, compact color ramps and deliberate color blocks readable at native gameplay size; avoid noisy details. Test each frame against the arena and nearby heroes.
+- Synchronize movement frames with combat motion progress and idle frames with the scene clock. Keep animation visual only, preserving logical positions, targeting, depth sorting and movement costs. Provide a representative still idle pose in reduced-motion mode.
+
 For Icarel, maintain the established GBA-inspired tropical fantasy look: ocean and islets to the east, jungle and farms to the west, timber and thatch with brightly painted details. Preserve a shared world layout across camera views. Give objects visible volume, attachment and contact shadows; flat floor coverings are the exception. These are local direction and need not constrain other locations.

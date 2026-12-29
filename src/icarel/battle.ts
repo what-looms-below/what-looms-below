@@ -12,6 +12,7 @@ import { maneuvers, pushedPosition, resist, type Maneuver } from './maneuvers.ts
 import { cleaveWeapon, lightAttacks, masteryEffects } from './mastery.ts';
 import { hideDC, sightLine, type Lighting, type Light } from './visibility.ts';
 import { damageAtZero, deathSave, deathState, stabilize, type DeathState } from './death.ts';
+import { harpy, harpyClaw } from './harpy.ts';
 
 export const coconutCrab = {
   name: 'Coconut Crab', size: 'Small', type: 'Beast',
@@ -26,6 +27,7 @@ export const claw: Weapon = {
   damageBonus: strength, dice: 1, sides: 4,
 };
 export interface Participant {
+  enemyKind?: EnemyKind;
   tempHp?: number;
   hp: number;
   readonly maxHp: number;
@@ -42,6 +44,12 @@ export interface Participant {
   hiddenDC?: number;
   grappledBy?: Participant;
 }
+
+export type EnemyKind = 'crab' | 'harpy';
+export type EnemySpawn = Point & { kind?: string };
+const monster = (actor: Participant) => actor.enemyKind === 'harpy' ? harpy : coconutCrab;
+const monsterWeapon = (actor: Participant) => actor.enemyKind === 'harpy' ? harpyClaw : claw;
+const monsterSpeed = (actor: Participant) => actor.enemyKind === 'harpy' ? harpy.flySpeed : coconutCrab.speed;
 
 export type AttackResult = ReturnType<typeof resolveAttack> & {
   redirected?: Participant;
@@ -92,7 +100,7 @@ interface HeroSpawn {
   name: string;
 }
 
-export function startPartyBattle(party: HeroSpawn[], homes: Point[],
+export function startPartyBattle(party: HeroSpawn[], homes: EnemySpawn[],
   allowed: (from: Point, to: Point) => boolean, roll: Roll = rollDie,
   terrainCost: (tile: Point) => boolean = () => false, terrain: readonly CoverObject[] = [],
   lighting: Lighting = () => 'bright', gate?: StoneGate) {
@@ -108,12 +116,20 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   const partyLeader = heroes[0];
   const isHero = (actor: Participant): actor is Hero => 'stats' in actor;
   // Identical monsters share one initiative check, but take separate turns.
-  const initiative = roll(20) + modifier(coconutCrab.scores.Dexterity);
-  const crabs: Participant[] = homes.map((home, index) => ({
-    home, position: home, speed: coconutCrab.speed, initiative, name: 'Crab ' + (index + 1),
-    hp: coconutCrab.hitPoints, maxHp: coconutCrab.hitPoints, withdrawn: false, reactionReady: true,
-    get armorClass() { return coconutCrab.armorClass + (this.withdrawn ? withdrawalBonus : 0); },
-  }));
+  const initiatives = new Map<EnemyKind, number>();
+  const counts = new Map<EnemyKind, number>();
+  const crabs: Participant[] = homes.map(home => {
+    const enemyKind = home.kind === 'harpy' ? 'harpy' : 'crab';
+    const stats = enemyKind === 'harpy' ? harpy : coconutCrab;
+    if (!initiatives.has(enemyKind)) initiatives.set(enemyKind, roll(20) + modifier(stats.scores.Dexterity));
+    const count = (counts.get(enemyKind) ?? 0) + 1;
+    counts.set(enemyKind, count);
+    return { enemyKind, home, position: home, speed: enemyKind === 'harpy' ? harpy.flySpeed : stats.speed,
+      initiative: initiatives.get(enemyKind)!, name: (enemyKind === 'harpy' ? 'Harpy ' : 'Crab ') + count,
+      hp: stats.hitPoints, maxHp: stats.hitPoints, withdrawn: false, reactionReady: true,
+      get armorClass() { return stats.armorClass + (this.withdrawn ? withdrawalBonus : 0); },
+    };
+  });
   // Stable sorting gives the hero priority on ties, then follows map order.
   const order = [...heroes, ...crabs].sort((a, b) => b.initiative - a.initiative);
   let index = 0;
@@ -141,13 +157,18 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   const dying = (actor: Participant) => isHero(actor) && !actor.hp && !actor.death.stable && !actor.death.dead;
   const standing = () => heroes.some(hero => hero.hp > 0);
   const finished = () => (!standing() || !crabs.length) && !heroes.some(dying);
-  const incapacitated = () => !order[index]?.hp;
+  const songs = new Map<Participant, Set<Participant>>();
+  const songImmunity = new Map<Participant, Set<Participant>>();
+  const luredBy = (target: Participant) => [...songs].find(([, targets]) => targets.has(target))?.[0];
+  const singing = (actor: Participant) => songs.has(actor);
+  const incapacitated = () => !order[index]?.hp || !!luredBy(order[index]);
   const holding = (actor: Participant) => crabs.find(crab => crab.grappledBy === actor);
   const slotSpent = new Set<Hero>();
   const effects = spellEffects(roll, refreshMagic);
   const difficult = (point: Point) => terrainCost(point) || effects.area(point, 'Entangle') || effects.area(point, 'Grease');
   function refreshMagic() {
     reachable = undefined;
+    for (const singer of songs.keys()) if (effects.incapacitated(singer)) stopSong(singer);
     for (const hero of heroes) {
       const armor = effects.active(hero, 'Mage Armor') ? hero.stats.mageArmor ?? 0 : 0;
       hero.armorClass = Math.max(hero.stats.armorClass, armor) + (effects.active(hero, 'Shield of Faith') ? 2 : 0) +
@@ -166,12 +187,63 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   function saveBonus(actor: Participant, ability: string) {
     if (isHero(actor)) return actor.stats.saves?.[ability] ?? (ability === 'Dexterity' ? actor.stats.dexSave :
       ability === 'Constitution' ? actor.stats.conSave : 0) ?? 0;
-    return modifier(coconutCrab.scores[ability as keyof typeof coconutCrab.scores]);
+    return modifier(monster(actor).scores[ability as keyof typeof coconutCrab.scores]);
+  }
+  function stopSong(singer: Participant) {
+    if (!songs.delete(singer)) return;
+    effects.messages.push([singer, ' stops singing.']);
+  }
+  function songSave(singer: Participant, target: Participant) {
+    if (!effects.save(target, 'Wisdom', harpy.luringSong.dc, saveBonus(target, 'Wisdom'))) return false;
+    songs.get(singer)?.delete(target);
+    songImmunity.get(singer)?.add(target);
+    effects.messages.push([target, ' resists the Luring Song.']);
+    return true;
+  }
+  function lure() {
+    const singer = order[index];
+    if (singer.enemyKind !== 'harpy' || pending || action || finished() || singing(singer) || effects.incapacitated(singer)) return false;
+    const immune = songImmunity.get(singer) ?? new Set<Participant>();
+    const targets = heroes.filter(hero => hero.hp && !immune.has(hero) && !luredBy(hero) &&
+      distance(singer.position, hero.position) * feetPerSquare <= harpy.luringSong.range && cover(singer, hero) !== 'total');
+    if (!targets.length) return false;
+    songImmunity.set(singer, immune);
+    const charmed = new Set<Participant>();
+    songs.set(singer, charmed);
+    action = 'magic';
+    effects.messages.push([singer, ' uses Luring Song.']);
+    for (const target of targets) if (!songSave(singer, target)) {
+      charmed.add(target);
+      target.reactionReady = false;
+      effects.stop(target);
+      const captive = holding(target);
+      if (captive) releaseTarget(captive);
+      effects.messages.push([target, ' is charmed and incapacitated.']);
+    }
+    if (!charmed.size) stopSong(singer);
+    return true;
+  }
+  function followSong() {
+    const target = order[index];
+    const singer = luredBy(target);
+    if (!singer || pending || !target.hp || distance(target.position, singer.position) <= 1) return false;
+    if (target.prone) changePosture();
+    let best = distance(target.position, singer.position);
+    let first: Point | undefined;
+    for (const route of routes(target.position, Infinity)) {
+      const gap = distance(route.point, singer.position);
+      if (gap >= best) continue;
+      best = gap;
+      first = route.path[0];
+      if (gap === 1) break;
+    }
+    if (!first || remaining < stepCost(first)) return false;
+    return step(first);
   }
   function spellTargets(spell: Spell) {
     const actor = order[index];
     if (finished() || pending || !actor.hp || !isHero(actor) || !actor.spells.includes(spell) ||
-      (spell.bonus ? bonusAction : !trigger(spell.name) && action) || effects.incapacitated(actor)) return [];
+      (spell.bonus ? bonusAction : !trigger(spell.name) && action) || effects.incapacitated(actor) || luredBy(actor)) return [];
     if (trigger(spell.name)) {
       if (actor.armed === spell) return [actor];
       return spell.free || (actor.slots && (trigger(spell.name) === 'Reaction' || !slotSpent.has(actor))) ? [actor] : [];
@@ -179,6 +251,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     if (!effects.transfer(actor, spell) && !spell.free && (slotSpent.has(actor) || !actor.slots)) return [];
     return order.filter(other => {
       if (spell.aim === 'self') return actor === other;
+      if (spell.name === 'Animal Friendship' && other.enemyKind !== 'crab') return false;
       if (isHero(other) !== (spell.aim === 'ally') || distance(actor.position, other.position) * feetPerSquare > spell.range ||
         cover(actor, other) === 'total') return false;
       if (other !== actor && !['Cure Wounds', 'Inflict Wounds', 'Heroism', 'Longstrider', 'Mage Armor',
@@ -215,7 +288,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     effects.messages.push([actor, (movingMark ? ' moves ' : ' casts ') + spell.name, ...names, '.']);
     if (spell.name === 'Goodberry') actor.berries += 10;
     const affected = resolveSpell({
-      order, roll, effects, round, bonus: saveBonus, cover, dodge: dodging, hurt,
+      order, roll, effects, round, bonus: saveBonus, cover, dodge: dodging, hurt: (target, damage, critical) => hurt(target, damage, critical, actor),
       attack: (target, range) => {
         const mode = attackMode(actor, target, {
           name: spell.name, attackBonus: spell.attack, damageBonus: 0, dice: 1, sides: 6, bow: true, range,
@@ -302,7 +375,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     const vines = effects.active(actor, 'Entangle') ?? effects.active(actor, 'Ensnaring Strike');
     if (!vines) return false;
     action = 'escape';
-    const total = roll(20) + (isHero(actor) ? actor.stats.athletics ?? 0 : strength);
+    const total = roll(20) + (isHero(actor) ? actor.stats.athletics ?? 0 : saveBonus(actor, 'Strength'));
     if (total >= vines.spell.dc) effects.remove(vines, actor);
     effects.messages.push([actor, total >= vines.spell.dc ? ' escapes the vines.' : ' remains entangled.']);
     return true;
@@ -423,12 +496,12 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   function searchForHeroes() {
     if (finished() || action || pending || isHero(order[index]) || !standing() || heroes.some(hero => hero.hp && !hero.hiddenDC)) return;
     action = 'search';
-    const total = roll(20) + modifier(coconutCrab.scores.Wisdom);
+    const total = roll(20) + saveBonus(order[index], 'Wisdom');
     const found = heroes.filter(hero => total >= hero.hiddenDC!);
     for (const hero of found) hero.hiddenDC = undefined;
     return { total, found };
   }
-  const stepCost = (to: Point) => jumping ? 10 : feetPerSquare * (1 + Number(difficult(to)) +
+  const stepCost = (to: Point) => jumping ? 10 : feetPerSquare * (1 + Number(order[index].enemyKind !== 'harpy' && difficult(to)) +
     Number(!!order[index].prone) + Number(!!holding(order[index])));
 
   function canSecondWind() {
@@ -449,7 +522,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
 
   function withdraw() {
     const actor = order[index];
-    if (pending || finished() || isHero(actor) || bonusAction || (action !== 'attack' && action !== 'dash')) return false;
+    if (pending || finished() || actor.enemyKind !== 'crab' || bonusAction || (action !== 'attack' && action !== 'dash')) return false;
     const adjacent = heroes.some(hero => hero.hp && distance(actor.position, hero.position) === 1);
     if (!adjacent && !(action === 'attack' && moved)) return false;
     actor.withdrawn = true;
@@ -462,7 +535,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   }
 
   function dodge() {
-    if (pending || action || finished() || order[index].speed <= 0) return false;
+    if (pending || action || finished() || incapacitated() || order[index].speed <= 0) return false;
     action = 'dodge';
     dodgers.add(order[index]);
     return true;
@@ -511,7 +584,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   }
 
   function attackOptions(actor: Participant) {
-    if (!isHero(actor)) return [claw];
+    if (!isHero(actor)) return [monsterWeapon(actor)];
     if (actor === order[index] && extras.length) {
       const available = extras.filter(item => item.extra !== 'Off-hand' || !bonusAction);
       if (available.length) return available;
@@ -612,7 +685,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
 
   function refreshSpeed(target: Participant) {
     const reduction = (slowed.has(target) ? 10 : 0) + (mastery.slowed(target) ? 10 : 0);
-    target.speed = target.grappledBy || effects.restrained(target) ? 0 : Math.max(0, coconutCrab.speed - reduction);
+    target.speed = target.grappledBy || effects.restrained(target) ? 0 : Math.max(0, monsterSpeed(target) - reduction);
     if (!target.speed) dodgers.delete(target);
   }
 
@@ -642,7 +715,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
 
   function maneuver(actor: Participant, target: Participant, kind: Maneuver, dc: number): AttackResult {
     const adjustment = effects.d4(target);
-    const check = resist(dc, strength + adjustment, modifier(coconutCrab.scores.Dexterity) + adjustment, dodging(target), roll);
+    const check = resist(dc, saveBonus(target, 'Strength') + adjustment, saveBonus(target, 'Dexterity') + adjustment, dodging(target), roll);
     if (!check.resisted) {
       reachable = undefined;
       if (kind === 'Grapple') {
@@ -663,7 +736,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     if (pending || finished() || action || !actor.grappledBy || !isHero(actor.grappledBy)) return;
     action = 'escape';
     const impaired = effects.active(actor, 'Hex') || effects.active(actor, 'Ray of Sickness');
-    const check = resist(actor.grappledBy.stats.maneuverDC ?? 10, strength, modifier(coconutCrab.scores.Dexterity),
+    const check = resist(actor.grappledBy.stats.maneuverDC ?? 10, saveBonus(actor, 'Strength'), saveBonus(actor, 'Dexterity'),
       false, impaired ? sides => Math.min(roll(sides), roll(sides)) : roll);
     if (check.resisted) {
       releaseTarget(actor);
@@ -694,7 +767,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
       const hit = autoFailed || total < spell.dc;
       const damage = hit ? (sharedDamage ??= roll(sides)) : 0;
       if (hit && spell.name === 'Vicious Mockery') mocked.add(victim);
-      const casualty = hurt(victim, damage);
+      const casualty = hurt(victim, damage, false, actor);
       return { die, total, hit, damage, checks, autoFailed, casualty, cover: coverBonus, critical: false, spell, weapon: spell.name, knockedOut: !victim.hp };
     }
     const result = save(target);
@@ -771,7 +844,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
         (actor.armed.name === 'Ensnaring Strike' ? weapon.name !== 'Unarmed strike' : !ranged)) {
       const smite = activate(actor, target);
       if (smite?.name === 'Ensnaring Strike') {
-        const saved = effects.save(target, 'Strength', smite.dc, strength);
+        const saved = effects.save(target, 'Strength', smite.dc, saveBonus(target, 'Strength'));
         effects.apply(actor, smite, saved ? [] : [target], target.position, round);
       } else if (smite) {
         for (let i = 0; i < (result.critical ? 2 : 1); i++) {
@@ -803,13 +876,13 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
         case 'Starry Wisp': lit.set(target, { caster: actor, until: round + 1 }); target.glowing = true; break;
       }
     }
-    const casualty = hurt(target, result.damage, result.critical);
+    const casualty = hurt(target, result.damage, result.critical, actor);
     if (result.damage && target.hp && isHero(target) && target.armed?.name === 'Hellish Rebuke' && canSee(target, actor)) {
       const rebuke = activate(target, actor);
       if (rebuke) {
         const saved = effects.save(actor, 'Dexterity', rebuke.dc, saveBonus(actor, 'Dexterity'), dodging(actor));
         const damage = Math.floor((roll(10) + roll(10)) / (saved ? 2 : 1));
-        hurt(actor, damage);
+        hurt(actor, damage, false, target);
         effects.messages.push([actor, ' takes ' + damage + ' fire damage.' + (actor.hp ? '' : ' Knocked out.')]);
       }
     }
@@ -840,7 +913,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
       }
       case 'Topple': {
         if (target.prone) return;
-        const total = roll(20) + modifier(coconutCrab.scores.Constitution) + effects.d4(target);
+        const total = roll(20) + saveBonus(target, 'Constitution') + effects.d4(target);
         const dc = 8 + weapon.attackBonus;
         target.prone = total < dc;
         return 'Topple (Constitution ' + total + ' vs DC ' + dc + '). ' + (target.prone ? 'Knocked prone.' : 'Saved!');
@@ -871,18 +944,22 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     else {
       crabs.splice(crabs.indexOf(target), 1);
       for (const survivor of crabs) {
-        if (roll(100) <= fleeChance) fleeNextTurn.add(survivor);
+        if (survivor.enemyKind === 'crab' && roll(100) <= fleeChance) fleeNextTurn.add(survivor);
       }
     }
   }
 
-  function hurt(target: Participant, damage: number, critical = false): AttackResult['casualty'] {
+  function hurt(target: Participant, damage: number, critical = false, source?: Participant): AttackResult['casualty'] {
     if (!damage) return;
     reachable = undefined;
     const previousHP = target.hp;
     const absorbed = Math.min(damage, target.tempHp ?? 0);
     if (absorbed) target.tempHp = (target.tempHp ?? 0) - absorbed;
     target.hp = Math.max(0, target.hp - damage + absorbed);
+    if (singing(target) && (!target.hp || !effects.save(target, 'Concentration', Math.min(30, Math.max(10, Math.floor(damage / 2))), saveBonus(target, 'Constitution')))) stopSong(target);
+    const singer = luredBy(target);
+    if (singer && source !== singer) songSave(singer, target);
+    if (!target.hp && singer) songs.get(singer)?.delete(target);
     effects.damage(target, damage, saveBonus(target, 'Wisdom'));
     damage -= absorbed;
     if (!target.hp) {
@@ -995,7 +1072,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     return [...routes(order[index].position, remaining)];
   }
   function available() {
-    if (pending || finished() || !isHero(order[index]) || remaining < feetPerSquare) return [];
+    if (pending || finished() || !isHero(order[index]) || luredBy(order[index]) || remaining < feetPerSquare) return [];
     return reachable ??= movementRoutes();
   }
 
@@ -1019,7 +1096,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   }
 
   function meleeWeapons(actor: Participant) {
-    return isHero(actor) ? weapons(actor).filter(weapon => !weapon.bow) : [claw];
+    return isHero(actor) ? weapons(actor).filter(weapon => !weapon.bow) : [monsterWeapon(actor)];
   }
 
   function step(to: Point) {
@@ -1027,7 +1104,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     if (pending || finished() || remaining < stepCost(to) || (jumping ? !canJump() || !landing(to) : !canStep(actor.position, to))) return false;
     if (actor.withdrawn) actor.withdrawn = false;
     // Keep the mover on its original square until all reactions have resolved.
-    const reactors = action === 'disengage' ? [] : order.filter(other => other.reactionReady && !shocked.has(other) && isHero(other) !== isHero(actor) &&
+    const reactors = action === 'disengage' ? [] : order.filter(other => other.reactionReady && !luredBy(other) && !shocked.has(other) && isHero(other) !== isHero(actor) &&
       other.grappledBy !== actor && !effects.active(other, 'Animal Friendship', actor) && distance(other.position, actor.position) === 1 && distance(other.position, to) > 1 && canSee(other, actor) &&
       meleeWeapons(other).length > 0);
     if (reactors.length) pending = { to, reactors };
@@ -1117,6 +1194,9 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   }
 
   function advanceTurn(ending = order[index]) {
+    const singer = luredBy(ending);
+    if (singer) songSave(singer, ending);
+    for (const [source, targets] of songs) if (!targets.size) stopSong(source);
     slip(ending);
     effects.finish(ending, round, saveBonus(ending, 'Wisdom'));
     if (isHero(ending) && ending.armed?.bonus) ending.armed = undefined;
@@ -1155,7 +1235,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
       for (const effect of [burn, vines]) {
         if (!effect || !next.hp) continue;
         const amount = roll(6);
-        hurt(next, amount);
+        hurt(next, amount, false, effect.caster);
         effects.messages.push([next, ' takes ' + amount + ' damage from ' + effect.spell.name + (next.hp ? '.' : ' and falls.')]);
         if (!next.hp || (effect === burn && effects.save(next, 'Constitution', effect.spell.dc, saveBonus(next, 'Constitution')))) {
           effects.remove(effect, next);
@@ -1188,7 +1268,7 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     if (round >= (staffs.get(actor) ?? Infinity)) staffs.delete(actor);
     if (round >= (flames.get(actor) ?? Infinity)) flames.delete(actor);
 
-    actor.reactionReady = actor.hp > 0;
+    actor.reactionReady = actor.hp > 0 && !luredBy(actor);
     remaining = actor.speed;
     if (!isHero(actor) && actor.prone && !actor.grappledBy) changePosture();
     if (!actor.grappledBy && fleeNextTurn.delete(actor)) {
@@ -1202,7 +1282,8 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
   }
 
   return {
-    hero: heroes[0], heroes, isHero, crabs, order, pursue, targets, attack, dash, difficult, cover, inRange,
+    hero: heroes[0], heroes, isHero, crabs, enemies: crabs, order, pursue, targets, attack, dash, difficult, cover, inRange,
+    lure, luredBy, singing, followSong,
     get fleeing() { return !!retreat; },
     get reactor() { return pending?.reactors[0]; },
     meleeWeapons, nearbyTargets, resolveReaction, attackMode, dodge, dodging, disengage, holding, release, changePosture, escapeGrapple,
@@ -1221,9 +1302,9 @@ export function startPartyBattle(party: HeroSpawn[], homes: Point[],
     get remaining() { return remaining; },
     moves: () => available().map(route => route.point),
     pathTo: (to: Point) => available().find(route => distance(route.point, to) === 0)?.path ?? [],
-    move: (to: Point) => isHero(order[index]) && step(to),
+    move: (to: Point) => isHero(order[index]) && !luredBy(order[index]) && step(to),
     endTurn() {
-      if (!finished() && !pending && !incapacitated()) advanceTurn();
+      if (!finished() && !pending && order[index]?.hp) advanceTurn();
     },
   };
 }

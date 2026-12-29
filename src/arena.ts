@@ -7,13 +7,13 @@ import { arenaLight } from './icarel/visibility.ts';
 import { coverLabel, coverObjects, type CoverObject } from './icarel/cover.ts';
 import { classAttacks } from './icarel/cantrips.ts';
 import { classCantripCount, masteryCount } from './class-choices.ts';
-import { movement, project, views, halfHeight, halfWidth, type Point, type Prop } from './icarel/map';
+import { movement, project, views, halfHeight, halfWidth, type Point } from './icarel/map';
 import { blank } from './editor/level';
 import { single } from './editor/project';
 import { locationAt } from './icarel/locations';
 import { battlePanel } from './icarel/battle-panel';
 import { battleBar, battleOverlay } from './icarel/battle-ui';
-import { createScene, heroArt, type SceneLayout } from './icarel/scene';
+import { createScene, heroArt, type EnemyHome, type SceneLayout } from './icarel/scene';
 import { OverworldRenderer } from './overworld';
 import { outfits, type SpriteAppearance } from './sprite';
 import { portraitPixels, portraitSize, portraitTheme } from './portrait';
@@ -27,7 +27,7 @@ const indexOf = ({ x, y }: Point) => y * size + x;
 const byId = (id: string) => document.getElementById(id)!;
 const piece = document.querySelector<HTMLSelectElement>('#piece')!;
 const start = document.querySelector<HTMLButtonElement>('#start')!;
-const placements = new Map<number, { job: CharacterClass; choices: Record<string, string> } | 'crab'>();
+const placements = new Map<number, { job: CharacterClass; choices: Record<string, string> } | 'crab' | 'harpy'>();
 const picks = byId('cantrip-picks');
 const obstacles = new Map<number, CoverObject>();
 const fighterKits = [
@@ -85,6 +85,7 @@ function setupChoices() {
 piece.onchange = setupChoices;
 
 piece.add(new Option('Coconut Crab', 'crab'));
+piece.add(new Option('Harpy', 'harpy'));
 for (const job of Object.keys(classes)) piece.add(new Option('Hero · ' + job, job));
 for (const [kind, item] of Object.entries(coverObjects)) {
   piece.add(new Option(item.name + ' · ' + coverLabel[item.cover], kind));
@@ -96,11 +97,11 @@ setupChoices();
 
 function lineup() {
   const party = [];
-  const homes: Prop[] = [];
+  const homes: EnemyHome[] = [];
   for (const [index, unit] of placements) {
     const position = point(index);
-    if (unit === 'crab') {
-      homes.push({ ...position, kind: 'crab', width: 32, radius: 0 });
+    if (typeof unit === 'string') {
+      homes.push({ ...position, kind: unit, width: unit === 'harpy' ? 68 : 32, radius: 0 });
       continue;
     }
     const { job, choices } = unit;
@@ -130,11 +131,12 @@ const home = { x: 4, y: 4 };
 const rubble = new Image();
 const coverArt = new Image();
 const gateArt = new Image();
+const harpyArt = new Image();
 function gateAt(lever: Point): StoneGate {
   return { lever, doorway: { x: lever.x, y: lever.y + 4 } };
 }
 const layout: SceneLayout = { root: '../', floor: (...args) => arenaFloor(...args, rubble), focus: home,
-  heroes: [], crabs: [], obstacles: [], coverArt, gateArt, gate: gateAt({ x: 5, y: 6 }) };
+  heroes: [], crabs: [], obstacles: [], coverArt, gateArt, harpyArt, gate: gateAt({ x: 5, y: 6 }) };
 const renderer = new OverworldRenderer(layout.root);
 const artwork = new Map<CharacterClass, Awaited<ReturnType<typeof heroArt>>>();
 const jobs = new Map<Participant, CharacterClass>();
@@ -162,7 +164,8 @@ async function openArena() {
   rubble.src = layout.root + 'icarel/loose-rocks.png';
   coverArt.src = layout.root + 'icarel/cover.png';
   gateArt.src = layout.root + 'icarel/mine-gate.png';
-  await Promise.all([rubble.decode(), coverArt.decode(), gateArt.decode()]);
+  harpyArt.src = layout.root + 'icarel/harpy-flight.png';
+  await Promise.all([rubble.decode(), coverArt.decode(), gateArt.decode(), harpyArt.decode()]);
   const place = locationAt(0, single(blank(size, size, 'Arena')));
   const scene = await createScene(board, layout, place);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -277,7 +280,7 @@ async function openArena() {
     board.setAttribute('aria-label', 'Arena setup. Arrows select a tile, Enter places, Delete erases.');
     const { party, homes } = lineup();
     layout.obstacles = [...obstacles.values()];
-    byId('counts').textContent = 'Heroes ' + party.length + ' · Crabs ' + homes.length;
+    byId('counts').textContent = 'Heroes ' + party.length + ' · Enemies ' + homes.length;
     loading = start.disabled = true;
     try {
       for (const { job } of party) {
@@ -342,7 +345,7 @@ async function openArena() {
       placements.delete(indexOf(tile));
       obstacles.set(indexOf(tile), { ...tile, kind: piece.value as CoverObject['kind'] });
     }
-    else if (piece.value === 'crab') placements.set(indexOf(tile), 'crab');
+    else if (piece.value === 'crab' || piece.value === 'harpy') placements.set(indexOf(tile), piece.value);
     else placements.set(indexOf(tile), {
       job: piece.value as CharacterClass,
       choices: Object.fromEntries([...picks.querySelectorAll('select')].map(select => [select.name, select.value])),

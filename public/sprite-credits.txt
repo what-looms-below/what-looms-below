@@ -415,3 +415,6 @@ torso/waist/obi/thin/walk.png
 JaidynReiman
 OGA BY 3.0
 https://opengameart.org/content/lpc-kimono-relm
+
+public/icarel/harpy.png and public/icarel/harpy-flight.png
+Original jungle harpy artwork generated for What Looms Below; packed into eight 64 by 64 pixel frames (hover idle and flight) and a standalone portrait.

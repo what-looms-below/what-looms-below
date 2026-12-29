@@ -76,7 +76,7 @@ export function battlePanel(root: HTMLElement, portrait: (actor: Participant) =>
   let loggedRound = 0;
   let rolling = false;
   let motion: Motion | undefined;
-  const playerTurn = () => !rolling && !motion && !battle?.reactor && (!battle || (battle.active.hp > 0 && battle.isHero(battle.active)));
+  const playerTurn = () => !rolling && !motion && !battle?.reactor && (!battle || (battle.active.hp > 0 && battle.isHero(battle.active) && !battle.luredBy(battle.active)));
   const targeting = () => markers.size > 0;
   const magic = spellPanel(root, assetRoot, {
     current: () => battle, ready: playerTurn, targeting, offer: offerTarget, cancel,
@@ -437,7 +437,7 @@ export function battlePanel(root: HTMLElement, portrait: (actor: Participant) =>
     turn.textContent = 'Round ' + current.round + ' · ' +
       (playerTurn() && heroName ? 'Your turn' : current.active.name) + ' · ' + current.remaining + ' ft';
     const subject = heroName ? current.hero : current.active;
-    bar.querySelector('.health')!.textContent = subject.hp + '/' + subject.maxHp + ' HP · AC ' + subject.armorClass;
+    bar.querySelector('.health')!.textContent = current.isHero(subject) ? subject.hp + '/' + subject.maxHp + ' HP · AC ' + subject.armorClass : subject.name;
     if (current.dying(current.active)) {
       void resolveDying(current);
       return;
@@ -445,8 +445,27 @@ export function battlePanel(root: HTMLElement, portrait: (actor: Participant) =>
     if (!playerTurn()) window.setTimeout(async () => {
       if (current !== battle) return;
       const actor = current.active;
+      if (current.luredBy(actor)) {
+        write([actor, ' is drawn toward the harpy.']);
+        while (current.luredBy(actor) && current.active === actor) {
+          const from = actor.position;
+          if (!current.followSong()) break;
+          if (current.reactor && !await reactions(current)) { update(); redraw(); return; }
+          if (actor.position !== from) await animate({ kind: 'walk', actor, from, to: actor.position }, 210);
+        }
+        if (current.active === actor) current.endTurn();
+        update();
+        redraw();
+        return;
+      }
       current.escapeVines();
       const escape = current.escapeGrapple();
+      if (current.lure()) {
+        current.endTurn();
+        update();
+        redraw();
+        return;
+      }
       const search = current.searchForHeroes();
       if (search) {
         write([actor, ' searches (Perception ' + search.total + ').']);
@@ -588,7 +607,7 @@ export function battlePanel(root: HTMLElement, portrait: (actor: Participant) =>
     if (!targeting()) return;
     turn.textContent = item.maneuver ? item.maneuver + ' · Choose an adjacent enemy' :
       threatened ? 'Adjacent enemy · Ranged attacks have disadvantage' :
-      item.name === 'Acid Splash' ? 'Choose a crab · Also hits everyone within 5 ft, including allies' :
+      item.name === 'Acid Splash' ? 'Choose an enemy · Also hits everyone within 5 ft, including allies' :
       'Choose an enemy or portrait · Esc to cancel';
     controls();
     redraw();

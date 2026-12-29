@@ -22,6 +22,8 @@ Some guides still reference the former `skills/` location; resolve those referen
 - `.agents/skills/character-creator/SKILL.md`: character creation and sprites.
 - `.agents/skills/local-preview/SKILL.md`: start the game locally and open it in ChatGPT for hands-on verification.
 
+Every enemy must have a looping idle animation and a distinct movement animation, verified in the arena at gameplay scale. Match the creature's locomotion: flying enemies hover at idle and animate flight during movement. Keep shadows and logical tile positions stable and provide a readable still pose for reduced motion.
+
 ## Branches and pull requests
 
 For every requested commit, push or deployment, create a dedicated branch from the current remote base and present the branch and pull request to the user. Push the branch and open a pull request when publication is requested; do not commit or push directly to main. Merge or deploy only when the user has requested it, after satisfying review and branch protection requirements. Report the branch name and pull request URL.

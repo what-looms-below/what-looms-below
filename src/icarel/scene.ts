@@ -10,6 +10,7 @@ import { drawFloor, windows, foregroundStairs } from './storage-art';
 import { frameFor, loadAtlases, type Atlases } from './atlas';
 import { drawWreck } from './wreck';
 import { walkCrab } from './crab-art';
+import { drawHarpy } from './harpy-art';
 import { crabPose } from './crab';
 import type { Battle, Participant } from './battle';
 import { footPosition, paintStrike, type Motion } from './battle-motion';
@@ -161,6 +162,7 @@ export async function heroArt(renderer: OverworldRenderer, appearance: SpriteApp
 }
 
 export interface SceneLayout {
+  harpyArt?: HTMLImageElement;
   gate?: StoneGate;
   gateArt: HTMLImageElement;
   coverArt: HTMLImageElement;
@@ -169,8 +171,10 @@ export interface SceneLayout {
   focus: Point;
   floor: (ctx: CanvasRenderingContext2D, angle: number, grid: boolean, images: Atlases) => void;
   heroes: { position: Point; art: Awaited<ReturnType<typeof heroArt>>; direction: Direction }[];
-  crabs: Prop[];
+  crabs: EnemyHome[];
 }
+
+export type EnemyHome = Omit<Prop, 'kind'> & { kind: 'crab' | 'harpy' };
 
 export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppearance | SceneLayout, initial: Location) {
   const layout = 'floor' in source ? source : undefined;
@@ -413,7 +417,7 @@ export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppea
         } });
       }
       const people = actors.slice();
-      for (const item of layout ? layout.crabs.map(prop => sprite(prop, angle, images, heightAt)) : scene.crabs) {
+      for (const item of layout ? layout.crabs.filter(prop => prop.kind === 'crab').map(prop => sprite(prop as Prop, angle, images, heightAt)) : scene.crabs) {
         const crab = battle?.crabs.find(actor => actor.home === item.prop);
         if (battle && !crab) continue;
         const moving = crab && motion?.actor === crab ? motion : undefined;
@@ -451,6 +455,17 @@ export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppea
           if (pose.frame === 2) walkCrab(ctx, item.atlas, point, pose.stride, snap);
           else drawSprite(ctx, { ...item, ...point, bottom: Math.round(point.y + 1), index: pose.frame, width: pose.width }, time);
           ctx.restore();
+        } });
+      }
+      for (const home of layout?.crabs.filter(prop => prop.kind === 'harpy') ?? []) {
+        const actor = battle?.enemies.find(enemy => enemy.home === home);
+        if (battle && !actor) continue;
+        const pose = displayed(actor?.position ?? home);
+        const point = project(pose, heightAt(pose), angle);
+        const moving = actor && motion?.actor === actor ? motion : undefined;
+        actors.push({ ...point, draw() {
+          if (layout?.harpyArt) drawHarpy(ctx, layout.harpyArt, point, time, angle, moving,
+            !!actor && (!!actor.prone || actor.speed === 0), !!actor?.prone);
         } });
       }
       if (layout) {
