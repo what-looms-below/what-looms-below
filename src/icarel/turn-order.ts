@@ -1,9 +1,10 @@
 import type { Battle, Participant } from './battle';
 import type { Point } from './map';
 
-function crabPortrait(root: string) {
+function enemyPortrait(root: string, actor: Participant) {
   const image = new Image();
-  image.src = root + 'icarel/coconut-crab.png';
+  image.src = root + 'icarel/' + (actor.enemyKind === 'harpy' ? 'harpy.png' : 'coconut-crab.png');
+  if (actor.enemyKind === 'harpy') image.style.objectPosition = 'center';
   image.alt = '';
   return image;
 }
@@ -130,7 +131,7 @@ export function turnOrder(root: HTMLElement, portrait: (actor: Participant) => H
         const health = document.createElement('div');
         health.className = 'portrait-health';
         health.setAttribute('aria-hidden', 'true');
-        const image = battle.isHero(actor) ? portrait(actor) : crabPortrait(assetRoot);
+        const image = battle.isHero(actor) ? portrait(actor) : enemyPortrait(assetRoot, actor);
         image.setAttribute('aria-hidden', 'true');
         row.append(image, health, label);
         if (battle.isHero(actor)) row.append(document.createElement('small'));
@@ -147,6 +148,8 @@ export function turnOrder(root: HTMLElement, portrait: (actor: Participant) => H
       const conditions = [actor.hiddenDC && 'Hidden', actor.prone && 'Prone', actor.grappledBy && 'Grappled', battle.holding(actor) && 'Holding'].filter(Boolean);
       if (battle.isHero(actor) && !actor.hp) conditions.unshift(actor.death.stable ? 'Stable' : 'Dying');
       if (battle.isHero(actor) && actor.armed) conditions.push('Armed ' + actor.armed.name);
+      if (battle.luredBy(actor)) conditions.push('Charmed, incapacitated');
+      if (battle.singing(actor)) conditions.push('Luring Song');
       const focus = battle.effects.focus(actor);
       if (focus) conditions.push('◆ ' + focus.spell.name);
       for (const name of battle.effects.duration(actor)) if (name !== focus?.spell.name) conditions.push(name);

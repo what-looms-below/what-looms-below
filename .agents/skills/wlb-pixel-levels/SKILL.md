@@ -19,6 +19,8 @@ Inspect the image, shared plan or brief. Identify the walking surface, blocked b
 
 ## Reusable pixel assets
 
+- Enemy assets require both a looping idle animation and a distinct locomotion animation, with consistently aligned frames and a separate shadow. Flying enemies hover in their idle pose. Inspect the loops at native gameplay size and verify their use in the arena; honor reduced motion with a still pose.
+
 - Inspect public/icarel/houses.png and scenery.png and compare with a hero in the running game. Create original art in the same pixel scale with compact color ramps, clean transparent margins and a grounded base pivot. Keep terrain, cast shadows, animation and characters separable. Avoid baking grid lines or UI into art. Save editable source frames separately from packed art where useful. Document third-party attribution.
 - Inspect src/icarel/map.ts and scene.ts for projection, sprite and drawSprite. The tile is currently 56 by 28 pixels with 28 pixels of rise. Design to displayed width, independent of atlas resolution. Match base offsets and keep silhouettes within cells. Keep asymmetric fronts, sides and backs consistent across all four angles. Mirror only when visually accurate. For moving foliage pivot at the roots and honor reduced motion.
 - Check cell indices before packing. Both current sheets are 1254 square. Houses use 2 columns of 627 pixels, hall 0/1 and house 2/3. Scenery uses 3 columns of 418 pixels, palm 0, banana 1, bush 2, stall 3/5, well 4, boat 6, crates 7 and tree 8. Both sheets are full. Preserve existing mappings. For expansion account for hardcoded column counts and CSS percentage positions in the palette. Verify all cells after packing.
