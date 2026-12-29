@@ -4,6 +4,10 @@
 
 What Looms Below is a TypeScript browser game, built as static files for GitHub Pages. Game design is not yet defined: ask before inventing major mechanics, story, or dependencies.
 
+## Releases
+
+For releases, follow [RELEASE.md](RELEASE.md) first. Prefer the Git CLI and automatically fall back to the GitHub connector if the CLI is blocked. Check the actual remote branch before publishing, verify the release tree, then monitor and verify GitHub Pages. This workflow takes precedence over conflicting release guidance.
+
 ## Code style
 
 - Write readable, strict TypeScript with descriptive names and small, focused modules.
