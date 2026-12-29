@@ -1,0 +1,4 @@
+interface:
+  display_name: "What Looms Below Release"
+  short_description: "Publish and verify the game on GitHub Pages"
+  default_prompt: "Use $what-looms-below-release to commit and push my changes, then verify the live deployment."

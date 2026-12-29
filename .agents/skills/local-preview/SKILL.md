@@ -1,0 +1,13 @@
+---
+name: local-preview
+description: Start or reopen a local What Looms Below preview in ChatGPT's in-app browser so the user can play or verify the game, arena, level editor, or sprite creator.
+---
+
+# Local preview
+
+1. Determine which part the user wants to inspect from the request and current work. Use the game root by default; use `/?icarel` for Icarel, `/dev-tools/arena.html` for the arena, `/dev-tools/level-editor.html` for the level editor, or `/dev-tools/sprite-creator.html` for the sprite creator. Confirm current routes in `vite.config.js` and README. Use the actual host and port reported by the server.
+2. Check for an existing working local server and reuse it only when it serves this checkout and the requested changes. Do not stop or restart an unrelated server. Warn before a reload or restart if an editor could contain unsaved work; exported JSON is the durable copy. Note that changing host, port or protocol changes the browser origin and may make locally stored character data appear absent.
+3. From the repository root start `npm run dev -- --host 127.0.0.1`. The first run may prepare the LPC generator and require Node 22.19 or later, Git, installed dependencies and network access; see README. Run the server as a persistent background process or managed session that remains available for the user, and capture its output to identify the actual port. On Windows, use hidden background windows. If the chosen port is occupied, use the available port Vite reports.
+4. Open the exact local URL in the ChatGPT in-app browser, visibly. Use the available computer/browser tool rather than opening a separate desktop browser. Verify that the requested page renders and, where practical, that the relevant control or scene is accessible. Keep or mark the tab as a user-facing deliverable according to the browser tool's instructions. Do not claim it is ready merely because the server started.
+5. If the development server stalls or is unsuitable, diagnose its output. When appropriate run `npm run build`, then `npm run preview -- --host 127.0.0.1`, and open the new reported URL. A production preview serves the last successful build and must be rebuilt after changes. Never present an old build as containing new changes. Do not terminate an unrelated process or discard unsaved user work to recover a port.
+6. Leave the working server running for the user's inspection. Report the clickable local URL, the requested page, and relevant controls or navigation. State any preparation, build, server or browser verification that failed. Do not claim a browser session was opened if the in-app browser is unavailable.

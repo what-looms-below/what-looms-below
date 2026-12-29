@@ -1,0 +1,4 @@
+interface:
+  display_name: "What Looms Below Concept Art"
+  short_description: "Design GBA-style scenes with consistent camera views"
+  default_prompt: "Use $wlb-concept-art to design a cliffside fish market in four matching camera views."
