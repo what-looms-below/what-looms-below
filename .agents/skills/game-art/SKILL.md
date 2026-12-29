@@ -1,0 +1,17 @@
+---
+name: game-art
+description: Create or integrate concept art, pixel art, sprites, animation sheets and visual assets for What Looms Below.
+---
+
+# Game art
+
+For detailed camera planning use `skills/wlb-concept-art/SKILL.md`; for assets and editable maps use `skills/wlb-pixel-levels/SKILL.md`. Those guides and their helpers were recovered from earlier project work; verify their implementation-specific details against the current checkout.
+
+1. Establish use, subject, style, view, dimensions, animation frames, transparency and reference assets from the request and existing game. Ask about essential missing creative decisions; do not invent major story or mechanics.
+2. Inspect README art direction, relevant scenes and assets in `concept-art/`, `public/icarel/`, `src/icarel/` and the sprite code. Existing concept images are visual references, not an unconditional template for every asset.
+3. Use the available image-generation tool for image creation and edits. For game-ready pixel assets specify pixel scale, silhouette, direction, sheet layout and transparency as needed. Verify actual dimensions and frame alignment rather than assuming them.
+4. Inspect the output at native size and in context. Verify transparency, frame order, animation, scale, camera angles, depth ordering and readability as relevant. Match the renderer's atlas and sprite conventions; avoid smoothing pixel art. Revise defects before integration.
+5. Keep useful source concept art when appropriate, put runtime assets in the established location and update atlas or drawing code. Confirm the production build includes referenced assets and relative paths work under the Pages subpath. Document third-party provenance, licenses and attribution in `public/sprite-credits.txt` or appropriate credits.
+6. For character sprites inspect the LPC workflow and `scripts/prepare-sprite-generator.mjs`; follow upstream asset licenses and credits. The generator is a separate tool and its edits do not automatically change game characters.
+
+For Icarel, maintain the established GBA-inspired tropical fantasy look: ocean and islets to the east, jungle and farms to the west, timber and thatch with brightly painted details. Preserve a shared world layout across camera views. Give objects visible volume, attachment and contact shadows; flat floor coverings are the exception. These are local direction and need not constrain other locations.

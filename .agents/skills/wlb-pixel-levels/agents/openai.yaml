@@ -1,0 +1,4 @@
+interface:
+  display_name: "What Looms Below Pixel Assets and Levels"
+  short_description: "Build reusable pixel art and editor-ready levels"
+  default_prompt: "Use $wlb-pixel-levels to turn this concept into an editable level with reusable pixel art props."
