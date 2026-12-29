@@ -22,6 +22,10 @@ Some guides still reference the former `skills/` location; resolve those referen
 - `.agents/skills/character-creator/SKILL.md`: character creation and sprites.
 - `.agents/skills/local-preview/SKILL.md`: start the game locally and open it in ChatGPT for hands-on verification.
 
+## Branches and pull requests
+
+For every requested commit, push or deployment, create a dedicated branch from the current remote base and present the branch and pull request to the user. Push the branch and open a pull request when publication is requested; do not commit or push directly to main. Merge or deploy only when the user has requested it, after satisfying review and branch protection requirements. Report the branch name and pull request URL.
+
 ## Releases
 
 For releases, follow [RELEASE.md](RELEASE.md) first. Prefer the Git CLI and automatically fall back to the GitHub connector if the CLI is blocked. Check the actual remote branch before publishing, verify the release tree, then monitor and verify GitHub Pages. This workflow takes precedence over conflicting release guidance.

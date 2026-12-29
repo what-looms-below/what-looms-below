@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Icarel • Market battle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#172239;color:#fff4d9;font:16px system-ui}
+main{max-width:1488px;margin:auto;text-align:center;padding:1rem}
+h1{font:600 clamp(20px,4vw,32px) Georgia;margin:0 0 1rem}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem}
+button,label{padding:.6em .8em;border:1px solid #71829b;border-radius:.4em;background:#202f49;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#172239;background:#ffdb91}
+input{accent-color:#ffdb91}
+figure{margin:1rem auto;position:relative;width:min(100%,112vh)}
+img{display:block;width:100%;height:auto}
+img+img{position:absolute;inset:0}
+img[hidden]{display:none}
+p{color:#c4cfe0;font-size:.95rem}
+</style>
+<main>
+<h1>Icarel · Market battle</h1>
+<nav aria-label="Camera position">
+<button aria-pressed="true">Southwest</button>
+<button>Southeast</button>
+<button>Northeast</button>
+<button>Northwest</button>
+<label><input type="checkbox"> Reveal hidden fighters</label>
+</nav>
+<figure>
+<img src="view-1.png" width="1488" height="908" alt="Battlefield from the southwest">
+<img src="hidden-1.png" alt="" hidden>
+</figure>
+<p>Use ← and → to rotate 90°. Gold outlines show where scenery blocks your view of a fighter when reveal is on.</p>
+</main>
+<script>
+const buttons = [...document.querySelectorAll('button')];
+const [scene, overlay] = document.images;
+const reveal = document.querySelector('input');
+let current = 0;
+function rotate(index) {
+  current = (index + buttons.length) % buttons.length;
+  buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(current === i)));
+  scene.src = 'view-' + (current + 1) + '.png';
+  overlay.src = 'hidden-' + (current + 1) + '.png';
+  scene.alt = 'Battlefield from the ' + buttons[current].textContent.toLowerCase();
+}
+buttons.forEach((button, i) => button.addEventListener('click', () => rotate(i)));
+reveal.addEventListener('change', () => { overlay.hidden = !reveal.checked; });
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    rotate(current + (event.key === 'ArrowLeft' ? -1 : 1));
+    buttons[current].focus({preventScroll:true});
+  }
+});
+rotate(0);
+</script>
+</html>

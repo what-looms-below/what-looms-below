@@ -17,7 +17,7 @@ Follow this workflow for `what-looms-below/what-looms-below`. Perform only the s
 
 ## Publish using the available route
 
-Prefer the Git CLI. Commit the reviewed changes if needed, record the full commit SHA and push the intended branch with a normal fast-forward push. For the standard release use `git push origin main`. Verify the remote head after pushing.
+Prefer the Git CLI. Commit the reviewed changes if needed, record the full commit SHA and push the intended branch with a normal fast-forward push. Push a dedicated branch and open a pull request against `main`; present the branch and PR to the user. Merge and deploy only when requested and after required reviews and checks. Verify the remote head after pushing.
 
 If Git cannot write its index or refs, resolve GitHub's hostname, authenticate or reach GitHub, **automatically try the GitHub connector** within the authorized scope. Do not stop at the CLI error, ask the user to run commands or request the same release authorization again. Respect explicit tool restrictions, branch protection and required reviews. Check the remote head before retrying an ambiguous push.
 
