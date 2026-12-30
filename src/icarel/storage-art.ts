@@ -2,7 +2,7 @@ import { stairPitch } from './entrances.ts';
 import { windowView } from './windows.ts';
 import { wallArt, stone } from './walls.ts';
 import type { Atlases } from './atlas.ts';
-import type { Decorations, Interior } from './decor.ts';
+import { wallSlots, type Decorations, type Interior } from './decor.ts';
 import { beam, post } from './timber.ts';
 import { halfWidth, project, type Point } from './map.ts';
 import { stairwell } from '../editor/level.ts';
@@ -28,7 +28,7 @@ export function dirt(ctx: Context) {
   ctx.beginPath();
   ctx.rect(0, 0, span, span);
   ctx.clip();
-  box(ctx, '#92604f', 0, 0, span, span);
+  box(ctx, '#795665', 0, 0, span, span);
   for (let i = 0; i < 460; i++) {
     const x = sample(span), y = sample(span);
     const color = ['#d58c5524','#673e5029','#e5936024','#63374822'][sample(4)];
@@ -36,7 +36,7 @@ export function dirt(ctx: Context) {
       box(ctx, color, x + sample(9) - 6, y + j * 2, 4 + sample(16), 2);
     }
   }
-  for (let i = 0; i < 1200; i++) {
+  for (let i = 0; i < 550; i++) {
     const x = sample(span), y = sample(span);
     box(ctx, i % 2 ? '#52283a69' : '#f2b36f66', x, y, 1 + sample(3), 1);
     if (i % 23 === 0) {
@@ -50,15 +50,15 @@ export function dirt(ctx: Context) {
 }
 
 function flooring(ctx: Context) {
-  const tones = ['#ba5936', '#d97540', '#c56638', '#ba542f', '#d36b38'];
+  const tones = ['#99503d', '#b86e46', '#a86043', '#984a3a', '#b16342'];
   const row = 10;
-  box(ctx, '#6a2931', 0, 0, span, span);
+  box(ctx, '#542638', 0, 0, span, span);
   for (let y = 0; y < span; y += row) {
     for (let x = 0; x < span;) {
       const length = Math.min(span - x, x ? 70 : 14 + (y * 7 / 5) % 70);
       const seed = x * 7 + y * 13 + y / row;
       box(ctx, tones[seed % tones.length], x + 1, y + 1, length - 1, row - 1);
-      box(ctx, '#f39454', x + 1, y + 1, length - 2, 1);
+      box(ctx, '#df945f', x + 1, y + 1, length - 2, 1);
       for (let i = 0; i < 4; i++) {
         const offset = (seed + i * 19) % (length - 6);
         box(ctx, i % 2 ? '#461d3e44' : '#ffcb8f38', x + 2 + offset,
@@ -70,7 +70,7 @@ function flooring(ctx: Context) {
 }
 
 function rug(ctx: Context) {
-  const ivory = '#ffdf9a', coral = '#da4936', blue = '#126576';
+  const ivory = '#f6d6a0', coral = '#db5346', blue = '#185176';
   ctx.save();
   ctx.translate(140, 140);
   for (const side of [-1, 1]) {
@@ -252,6 +252,48 @@ function stairs(ctx: Context, angle: number, cellar: boolean) {
   if (!cellar || angle >= 2) railing();
 }
 
+// Work in plan space so the pools stay under their fixtures through camera turns.
+function floorLight(ctx: Context, room: Interior, decorations?: Decorations) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, span, span);
+  ctx.clip();
+  const shade = ctx.createRadialGradient(span / 2, span / 2, 60, span / 2, span / 2, 195);
+  shade.addColorStop(0, '#20192e00');
+  shade.addColorStop(1, '#1b123597');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, span, span);
+  ctx.globalCompositeOperation = 'screen';
+  for (let wall = 0; wall < 4; wall++) {
+    ctx.save();
+    ctx.translate(span / 2, span / 2);
+    ctx.rotate((wall - 1) * Math.PI / 2);
+    ctx.translate(-span / 2, -span / 2);
+    if (room === 'house' && wall < 2) {
+      const sun = ctx.createLinearGradient(0, 0, 0, 166);
+      sun.addColorStop(0, wall ? '#ffe19f9c' : '#9aebca4a');
+      sun.addColorStop(1, '#ffbd7300');
+      ctx.fillStyle = sun;
+      for (let row = 0; row < 166; row += 2) {
+        const x = 33 + Math.floor(row / 5);
+        ctx.fillRect(x, row, 20, 2);
+        ctx.fillRect(x + 24, row, 20, 2);
+      }
+    }
+    for (const { slot, center } of wallSlots(room, wall)) {
+      if (decorations?.[slot] !== 'lantern') continue;
+      const pool = ctx.createRadialGradient(center, 16, 5, center, 16, 105);
+      pool.addColorStop(0, '#ffad46bd');
+      pool.addColorStop(.5, '#f97b294e');
+      pool.addColorStop(1, '#e0542700');
+      ctx.fillStyle = pool;
+      ctx.fillRect(center - 105, 0, 210, 121);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 export function drawFloor(ctx: Context, angle: number, grid: boolean,
     interior: Interior, images: Atlases, decorations?: Decorations) {
   const center = project({ x: 4.5, y: 4.5 }, 0, angle);
@@ -269,14 +311,7 @@ export function drawFloor(ctx: Context, angle: number, grid: boolean,
     rug(ctx);
     threshold(ctx);
   }
-  ctx.globalCompositeOperation = 'screen';
-  for (const offset of [0, 12, 24]) {
-    const x = cellar ? 228 + offset : 0;
-    const y = cellar ? 0 : 191 + offset;
-    box(ctx, '#ffb62e42', x, y, cellar ? 10 : 204, cellar ? 217 : 10);
-    box(ctx, '#ffdb5422', x, y, cellar ? 10 : 125, cellar ? 140 : 10);
-  }
-  ctx.globalCompositeOperation = 'source-over';
+  floorLight(ctx, interior, decorations);
   // Narrow contact shadows follow the two visible walls around the cutaway.
   ctx.save();
   ctx.translate(span / 2, span / 2);

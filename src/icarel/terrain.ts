@@ -6,8 +6,8 @@ import type { Cell, World } from '../editor/level.ts';
 
 type Context = CanvasRenderingContext2D;
 export const origin = 960;
-const sand = ['#ffda92', '#ffda94', '#ffd58b', '#ffda93'];
-const grass = ['#92c642', '#9acd48', '#aad450', '#94c33c'];
+const sand = ['#f6ce95', '#f8d19b', '#f7cd96', '#f8ce98'];
+const grass = ['#73a54e', '#7da84d', '#80ac52', '#7aa34b'];
 
 // Sample a stable pattern in world space so the sand and grass don't shimmer while walking.
 function noise(x: number, y: number) {
@@ -27,7 +27,7 @@ function polygon(ctx: Context, color: string, ...points: Point[]) {
 
 function earthBank(ctx: Context, a: Point, b: Point, drop: number, green: boolean, seed: number) {
   const sunny = a.y < b.y;
-  const soil = sunny ? ['#673a3a','#975039','#b86a42','#d78b52'] : ['#432d43','#683940','#884737','#a85a40'];
+  const soil = sunny ? ['#402c49','#705066','#a07568','#d79d74'] : ['#29243f','#443654','#64516b','#917287'];
   ctx.save();
   ctx.transform(1, (a.y - b.y) / (a.x - b.x), 0, 1, b.x, b.y);
   const width = Math.round(a.x - b.x);
@@ -70,21 +70,61 @@ function earthBank(ctx: Context, a: Point, b: Point, drop: number, green: boolea
   ctx.restore();
 }
 
-function paintOcean() {
+// Anchor reef colonies beyond the two beaches. Their silhouettes turn with
+// the map while the small highlights on the surface drift across them.
+function reef(ctx: Context, angle: number) {
+  for (let i = 0; i < 68; i++) {
+    const along = noise(i, 3) * 37 - 11;
+    const distance = 3 + noise(i, 4) * 9;
+    if (i % 2 && Math.abs(along - 9.5) < 2) continue;
+    const center = project(i % 2 ? { x: along, y: -distance } : { x: 15 + distance, y: along }, -1, angle);
+    for (let j = 0; j < 18; j++) {
+      const x = Math.round(center.x + noise(i, j) * 76 - 38);
+      const y = Math.round(center.y + j * 2);
+      const size = 5 + Math.floor(noise(i + 7, j) * 14);
+      const coral = j % 7 === 0 && distance < 7;
+      ctx.fillStyle = '#10295070';
+      ctx.fillRect(x - size, y, size * 2, 5);
+      for (let k = -3; k <= 3; k++) {
+        const w = Math.round(size * (1 - k * k / 16));
+        ctx.fillStyle = k < -1 ? (coral ? '#ed92a9' : '#53c4ac') : coral ? '#905d91' : '#187f83';
+        ctx.fillRect(x - w, y + k - 1, 2 * w, 1);
+      }
+    }
+  }
+}
+
+function paintOcean(angle: number, village: boolean) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = origin * 2;
   const ctx = canvas.getContext('2d')!;
   ctx.translate(origin, origin);
   const water = ctx.createLinearGradient(0, -450, 0, 500);
-  water.addColorStop(0, '#0865ad');
-  water.addColorStop(.48, '#069bce');
-  water.addColorStop(1, '#0867b6');
+  water.addColorStop(0, '#122a4b');
+  water.addColorStop(.48, '#126882');
+  water.addColorStop(1, '#123656');
   ctx.fillStyle = water;
   ctx.fillRect(-origin, -origin, origin * 2, origin * 2);
-  for (let i = 0; i < 26000; i++) {
+  if (village) {
+    ctx.save();
+    const coast = project({ x: 7.5, y: 7 }, -1, angle);
+    ctx.translate(coast.x, coast.y);
+    ctx.scale(1, .5);
+    const lagoon = ctx.createRadialGradient(0, 0, 320, 0, 0, 640);
+    lagoon.addColorStop(0, '#51ded0');
+    lagoon.addColorStop(.42, '#099fa5');
+    lagoon.addColorStop(1, '#14647d00');
+    ctx.fillStyle = lagoon;
+    ctx.fillRect(-640, -640, 1280, 1280);
+    ctx.restore();
+    ctx.globalAlpha = .65;
+    reef(ctx, angle);
+    ctx.globalAlpha = 1;
+  }
+  for (let i = 0; i < 12500; i++) {
     const x = Math.floor(noise(i, 1) * 1600) - 800;
     const y = Math.floor(noise(i, 2) * 1100) - 550;
-    ctx.fillStyle = ['#65ecff99', '#04379038', '#28dfff66', '#e4ffffcc', '#057cbb88'][i % 5];
+    ctx.fillStyle = ['#80dcca66', '#11284738', '#32c4c555', '#caffeb88', '#14537944'][i % 5];
     ctx.fillRect(x, y, 2 + i % 11, 1 + i % 2);
     ctx.fillRect(x + i % 11, y - 1, 3, 1);
   }
@@ -205,12 +245,34 @@ export function ground(ctx: Context, angle: number, grid: boolean, x: number, y:
       }
       continue;
     }
-    for (let j = 0; j < (green ? 95 : 43); j++) {
+    for (let j = 0; j < (green ? 48 : 16); j++) {
       const u = noise(x + j, y) - .5, v = noise(x, y - j) - .5;
       const px = Math.round(p.x + (u - v) * halfWidth), py = Math.round(p.y + (u + v) * halfHeight);
-      ctx.fillStyle = green ? ['#659f35','#c2e753','#e0ed71','#78aa30'][j % 4]
-        : surface === 'surf' ? '#dbffff' : ['#efb76f','#fff1b7','#f7c37a'][j % 3];
-      ctx.fillRect(px, py, 1 + j % 3, green ? 1 + j % 2 : 1);
+      ctx.fillStyle = green ? ['#498052','#acca65','#a2c15e','#64944a'][j % 4]
+        : surface === 'surf' ? '#dbffff' : ['#de996e66','#ffe8b98c','#f1b27b88'][j % 3];
+      ctx.fillRect(px, py, 2 + j % 5, 2);
+      if (green) ctx.fillRect(px + 1, py - 1, 2, 1);
+    }
+    if (surface === 'sand' && !grid) {
+      // Short clumps cross the grass/sand seam without hiding a step or cliff.
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const next = tile(x + dx, y + dy);
+        if (next?.surface !== 'grass' || next.z !== z) continue;
+        for (let j = 0; j < 11; j++) {
+          const t = (j - 5) / 12;
+          const n = noise(13 * x + j, 19 * y + dx);
+          const margin = .49 - n * .12;
+          const edge = at(dx * margin - dy * t, dy * margin + dx * t, z);
+          const left = Math.round(edge.x), base = Math.round(edge.y);
+          ctx.fillStyle = '#ad724c66';
+          ctx.fillRect(left - 4, base, 9, 2);
+          ctx.fillStyle = n > .4 ? '#588542' : '#81a54a';
+          ctx.fillRect(left - 3, base - 2, 7, 3);
+          ctx.fillStyle = '#bbd760';
+          ctx.fillRect(left - 1, base - 3, 2, 3);
+          if (n > .6) ctx.fillRect(left + 2, base - 4, 2, 2);
+        }
+      }
     }
     if (surface === 'surf') {
       for (let j = 0; j < 42; j++) {
@@ -259,7 +321,7 @@ export function paintTerrain(angle: number, grid: boolean, world?: World, focus?
   canvas.width = canvas.height = origin * 2;
   const ctx = canvas.getContext('2d')!;
   ctx.translate(origin, origin);
-  const water = paintOcean();
+  const water = paintOcean(angle, !world);
   const cells = [];
   const breakers: Breaker[] = [];
   if (world) {

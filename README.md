@@ -36,7 +36,7 @@ Choose a weapon in the bottom bar. The first weapon in your class kit is equippe
 
 Select **Attack** before or after moving to highlight all enemies in range. Click or tap a highlighted enemy on the map or its orange portrait in the initiative list, or use Tab and Enter. Press **Escape** or select **Cancel** to return to movement without spending your attack. A miss also spends the attack. The die shows the natural roll. The **Battle log** in the upper right groups attacks by round. Each entry names the attacker, target and weapon, gives the final roll including modifiers, and describes the outcome without revealing enemy stats. Crabs attack adjacent heroes with Claw (STR 6, +0 to hit, 1d4−2 damage, minimum zero). At zero HP a combatant leaves the encounter. Defeat all crabs to walk freely, or choose **Retry** after a defeat to reset positions and HP and roll initiative again. Combat does not overwrite your saved character.
 
-The canvas renderer projects a shared 3D terrain map and depth-sorts directional 2D sprites. The village sprite sheets in `public/icarel` were generated for this project from the Icarel concept art. The hero uses the same credited LPC assets as the character creator.
+The canvas renderer projects a shared 3D terrain map and depth-sorts directional 2D sprites. Icarel uses the [art bible](ART-BIBLE.md) for its thatched buildings, market, foliage, furniture and wall ornaments. Reef clusters and cast shadows rotate with the village. In Chief’s House and Coconut Storage, window light and lantern pools follow the floor plan. The hero uses the same credited LPC assets as the character creator.
 
 Trees sway and waves move while the village is visible. Enable reduced motion on your device to stop these animations.
 

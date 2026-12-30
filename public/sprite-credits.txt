@@ -418,3 +418,6 @@ https://opengameart.org/content/lpc-kimono-relm
 
 public/icarel/harpy.png and public/icarel/harpy-flight.png
 Original jungle harpy artwork generated for What Looms Below; packed into eight 64 by 64 pixel frames (hover idle and flight) and a standalone portrait.
+
+public/icarel/houses.png, scenery.png, furniture.png and wall-decor.png
+Original Icarel environment sheets regenerated with OpenAI image generation from the project's earlier atlases and its building and prop studies in concept-art/icarel.

@@ -20,9 +20,9 @@ export function post(ctx: Context, base: Point, height: number, radius: number) 
     ctx.transform(sign, -.5, 0, 1, 0, r / 2);
     ctx.fillStyle = '#35172b';
     ctx.fillRect(-.5, -height, r + 1, height + 1);
-    ctx.fillStyle = sign > 0 ? '#92392a' : '#cc5d2f';
+    ctx.fillStyle = sign > 0 ? '#743538' : '#a9573d';
     ctx.fillRect(0, -height, r - 1, height - 1);
-    ctx.fillStyle = sign > 0 ? '#b54a29' : '#f69849';
+    ctx.fillStyle = sign > 0 ? '#b54a29' : '#da8a51';
     ctx.fillRect(0, -height, Math.max(1, r / 4), height - 1);
     ctx.fillStyle = '#63203280';
     ctx.fillRect(Math.floor(r * .55), -height + 5, 1, height * .48);
