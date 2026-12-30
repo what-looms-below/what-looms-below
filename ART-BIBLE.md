@@ -1,0 +1,128 @@
+# What Looms Below · Art bible
+
+Use this brief for new levels, props, playable characters, villagers and enemies. Menus are outside this pass. Existing art establishes geography and character identity. Use the lighting, shapes and pixel treatment below for new work.
+
+## What should catch the eye?
+
+At a glance, find the actor, the next few steps and the destination, in that order. At a standstill, discover who lives here. In Icarel a sunlit shoulder leads to a strip of worn boards, then a painted doorway. Only on closer inspection should the player see the rope burns where a boat was tied.
+
+### Reference studies
+
+Observations from the [Sea of Stars Steam gallery](https://store.steampowered.com/app/1244090/Sea_of_Stars_Sunset_Edition/). These scene descriptions identify the studies even if the gallery changes. Keep all designs, maps and sprite pixels original.
+
+| Study | What carries the image | Apply in What Looms Below |
+| --- | --- | --- |
+| Fallen trunk over water | A continuous warm curve crosses a cool dark field. Foliage interrupts its edges. | Keep the middle of Icarel’s boardwalk quiet. Break its outline with posts, leaf fans and projecting planks. |
+| Snow clearing | Dark trees enclose pale ground. Blue cast shadows separate feet from snow. | Give the arena a broad middle value. Save the darkest marks for overlaps under actors and cover. |
+| Cavern encounter | Amber light reveals the underside of a large creature. Cool spikes describe its back in shadow. | Light the planes facing a spell. Preserve the opposite edge and the target’s feet during impact. |
+| Violet camp | A path divides clusters of people. Head shapes and stances distinguish figures at a distance. | Group villagers around work. Leave negative space beside hands and tools. |
+| Luminous tree | Repeated hanging shapes frame a single bright fork in the trunk. | Repeat one local shape at three scales. Give only the destination the full highlight range. |
+
+## Colour and light
+
+Start with these original Icarel ramps, dark to light. Pick three or four steps per material. Share shadow colours across neighbouring objects. Preserve custom player dyes.
+
+| Material | Deep | Shade | Local | Light |
+| --- | --- | --- | --- | --- |
+| Lagoon | #122039 | #16445A | #207D83 | #80DCC2 |
+| Canopy | #172639 | #214943 | #498052 | #ACCA65 |
+| Timber and thatch | #39243B | #74423D | #B86E46 | #F3BB70 |
+| Limestone | #29243F | #54516B | #998C88 | #F6D6A0 |
+| Painted trim | #401F3B | #902F49 | #DB5346 | #FF9970 |
+
+Daylight comes from the seaward side in Icarel. Keep that world direction through camera turns. Exposed tops lean honey, vertical faces retain local colour, undersides collect violet or lagoon blue. Reserve pale cream for a few edges. At night compress distant values into blue, then relight nearby surfaces around each lamp. A lamp should reveal the rim of a bucket and cast its handle’s shadow. Keep diffuse light behind crisp sprite edges.
+
+## Building a level
+
+1. Block the elevated view in three values. Place the destination, the walkable band and a dark foreground frame. Check the reverse view before detailing. Icarel keeps ocean and islets east, jungle and farms west.
+2. Draw terrain in masses. Group a palm crown into overlapping fans, then split a few tips into stepped pixels. Use broken horizontal glints over shallow water and darker shapes below ledges. Concentrate chips, roots and grasses at transitions. Leave crossing points clean.
+3. Give every raised prop a top, a side and a contact. Show the post beneath a roof, the lip of a step and the bracket behind a sign. Anchor each in the shared map. Check occlusion from all four turns.
+4. In the cellar, run amber light across the top of a crate and down its near corner. Keep walkable stone quieter than loose slate. Make cover legible with the grid hidden, then check it again with paths, targeting and sight overlays enabled.
+5. Animate one local rhythm per area, such as a moving band of reflected water under a wharf. Keep edges that indicate collision stationary. Check the still version first.
+
+## Environments and props · Icarel
+
+| Morning market | Lantern light |
+| --- | --- |
+| [![Daytime market and pier](concept-art/icarel/icarel-market.png)](concept-art/icarel/icarel-market.png) | [![Moonlit market and pier](concept-art/icarel/icarel-night.png)](concept-art/icarel/icarel-night.png) |
+
+These are lighting and composition studies. The scene files remain authoritative for positions, paths and elevations. Follow the open triangle between the hall, the cottage and the pier in both pictures. Leave the space between the awnings open to the bottom of the frame. The waterfall is a possible scenic accent. It does not imply a new route.
+
+At night, shift sand towards periwinkle, foliage towards indigo and the lagoon towards ink blue. Retain the door colours close to lamps. The brightest mark on a stair belongs on the projecting tread. Break reflections into short horizontal strokes directly beneath each light. For play, try fewer lamps than the night study shows along the dock, so the doors remain easy to find. Keep the moon out of the rotatable terrain art.
+
+### Reading the coast
+
+Three more studies from the Steam gallery inform the village. In the cliff walk, distant towers lose their outlines in layers of mist. On the lantern terrace, warm pools connect doors across a dark timber floor. On the ship, barrels and freight follow the curved hull and leave a continuous clear deck. Use each idea at a different distance.
+
+| Distance | Daylight market | After sundown |
+| --- | --- | --- |
+| Far | Merge the eastern islets into two blue-green shapes. Leave a strip of water between them and the pier. | Let the islands merge into one dark band. Keep a few long reflections. |
+| Play space | Run pale packed earth between the two stairs and onto sun-bleached planks. Show every stair nosing. | Carry the route through alternating pools of warm doorway light and cool reflected sky. Keep stair edges visible between lights. |
+| Near | Frame one corner with broad leaf fans and the other with dock pilings. Break the frame at exits. | Reduce foliage to connected dark shapes. Use a wet rim on the side of a post facing a lamp. |
+
+The reef waterfall study gives water three distinct edges. Reserve solid pale foam for falling or breaking water. Use a broken line at rock contact and fine horizontal dashes on open water. Show the submerged end of a piling through a darker, cooler band. Keep the pier deck continuous over it.
+
+### A family of buildings
+
+![Village hall and chief’s cottage above the fruit and fish stalls](concept-art/icarel/icarel-buildings.png)
+
+Use the close-ups for joinery, paint and cloth. The market scene explores an open veranda on the hall while the sheet shows a closed front with shutters. For continuity with the existing building, start from the shuttered version. Carry the scalloped fruit awning from this sheet into future scenes. Keep the flowers independent so repeated buildings can have different planting.
+
+Start with the roof silhouette. Carry the village’s carved spiral ridge ends, sun gable and painted wave boards across buildings. Use three uneven courses of straw, with the darkest band just below the eaves. Group the strands into broad sheaves. A few projecting ends describe the material. Limit the strongest painted contrast to the entrance. Establish the volume on the back too, with shutters, braces and a continuous sill.
+
+| Object | Recognise it by | Closer inspection |
+| --- | --- | --- |
+| Hall | Broad high roof, coral double doors, a pair of tall painted uprights | Ring pulls, sun relief, pale stone threshold and red shutters |
+| Chief’s cottage | Lower roof, blue doors and blue shutters, woven mat | Worn centre of the mat, wave-painted sill and a shaded latch |
+| Produce stall | Coral and cream awning with a low scalloped edge | Shallow trays of citrus, a hanging banana bunch and a deep coconut basket |
+| Fish stall | Sea-green canopy with a straight bound edge | Slanted silver catch tray, a loop of net and a bucket on the shaded side |
+
+For either stall, draw the four feet and counter first. Seat uprights in the frame and lash crossbars to them. Stretch fabric between high rear and low front bars. Show the thickness of the hem and where its shadow crosses the goods. Leave a dark opening behind the counter for a vendor. Keep the customer side clear. Distinguish the trades in greyscale by the canopy cut and the shapes of the goods.
+
+### Reusable details
+
+![Roofed well, skiff, freight crates, coconut basket, lantern post and woven trap](concept-art/icarel/icarel-props.png)
+
+The objects above are enlarged independently. In the current map the skiff draws at 94 pixels wide, the well at 77 and the crates at 57. At those sizes, keep the skiff’s open hull, the dark gap beneath the bucket and the crate brace. Drop tiny nail heads and individual fibres first. Reserve the sun motif for prominent fixtures. Let ordinary freight show its use through scuffs and bindings.
+
+Repeat a material at three scales. The rope that secures a pier post also binds a canopy and forms a handle on a basket. Show the first two turns clearly, then group the rest. On crates, show the top rim, end grain and diagonal brace. On a well, show the inner stone ellipse, the spindle crossing the opening and the bucket line dropping behind the near lip. Give a skiff a recessed interior, seats and a tie point. Let props tell a short sequence, such as a loaded boat, a damp basket by the landing and an open tray at market.
+
+For a sheet, use the same elevated three-quarter camera, one light direction, plain ground and clear gutters. Compare at the current nominal draw widths of 184 pixels for the hall, 145 for the cottage and 110 for a stall. Check that doors, goods and gaps between supports survive. Keep backgrounds, cast shadows and loose goods separable for production. A review sheet can show them together. For a night variant, preserve the footprint and change the light reaching each plane.
+
+All four Icarel studies were created for this project with OpenAI image generation. The night study uses the daylight image as its source. These are review illustrations with backgrounds, separate from the transparent, directional game atlases.
+
+## Cast
+
+![Player study with matching portraits and full bodies](concept-art/player-studies.png)
+
+*First design study, generated for What Looms Below with OpenAI image generation.* Left to right, the Elf Ranger repeats a leaf clasp, the Dwarf Fighter repeats paired braids, the Tiefling Rogue repeats a diagonal scarf and the Dragonborn Wizard repeats a turquoise jewel. Cover either row and check that each character can still be identified. These are enlarged design examples. Simplify the embroidery and shorten the limbs for gameplay scale.
+
+The [wiki player and NPC galleries](https://seaofstars.fandom.com/wiki/Sea_of_Stars_Wiki) show how a square of contrasting colour behind the head makes loose hair, tall hats and horns legible. Let one shape break above the square. Keep the lower crop consistent across the cast. Use a tilted chin, a broad grin or a narrowed eye to distinguish people even without costume. Keep this backdrop separate from the character for later reuse.
+
+Draw compact adventurers roughly three heads high, seen slightly from above. Start with head, torso and separated boots. Turn shoulders against hips and leave a wedge of air between the leading hand and waist. Use a dark plum contour one logical pixel wide on shadow edges. Interrupt it with coloured light on exposed edges. Cluster hair into locks and cloth into folds. Metal gets short bright cuts, leather a broad midtone and cloth a single broken ridge. Avoid airbrushed faces, uniform outlines and scattered single-pixel texture.
+
+**Player pairs.** Design the body first. Carry the same hair part, horn direction, skin, iris, collar and fastening into a three-quarter bust. Keep both eyes clear where anatomy permits. Frame crown to upper chest with room for ears and headwear. Enlarge the expression through brow angle, cheek plane and mouth corner. Keep metal highlights subordinate to the eyes.
+
+**Species.** Use Human as the scale reference. Stretch Elf limbs and expose ear tips. Broaden Dwarf shoulders and shorten the stride. Give Gnomes and Halflings lower centres of gravity and Goliaths a taller reach. Preserve the Orc’s jaw, Dragonborn’s muzzle and Tiefling’s horn roots at the smallest size. Allow every hair and beard choice.
+
+**NPCs.** Use the same anatomy and light. Give each occupation a characteristic stance and one large prop. A dock worker braces with one shoulder under a rope coil. A merchant leans forward with sleeves tucked back. Keep the face clear and simplify trim in crowds.
+
+**Enemies.** Lead with anatomy. A coconut crab reads as a dome between two wedges, with a pale claw edge against the floor. Idle shifts weight between legs. Movement alternates sideways plants. A harpy’s folded wing forms a high arch at hover and opens into a long swept silhouette in flight. Separate wingbeats from ground shadow. Telegraph attacks with a clear change in mass before contact. Verify looping idle, distinct travel and a readable reduced-motion pose in the arena.
+
+## Resolution and desktop scale
+
+Plan for higher-resolution art on modern PC displays. Keep detailed source artwork for characters, portraits, props and terrain. The dimensions quoted for the current game are compatibility notes only. Future sprite and portrait sizes remain open.
+
+Choose how large a character should appear relative to a doorway and how much of the map should fit on screen. Then compare several native pixel densities at that same camera zoom and framing. Draw extra detail into the denser versions, especially around eyes, fingers, fabric folds and material edges. Keep pixel clusters consistent across actors and scenery. Portraits can use a finer grid because they show the face up close.
+
+Compare full scenes at 1080p, 1440p and 4K with typical desktop scaling. Check whether the extra detail survives at normal viewing distance, whether movement stays crisp and whether silhouettes still read in combat. Use the results to choose export sizes independently for world sprites and portraits.
+
+## Production handoff
+
+For each generation specify subject, silhouette, camera, light source, material ramps, anchor, output size and exclusions. Attach the closest approved project example. Keep concept sheets outside runtime assets. Export transparent sprites without baked ground shadows or matte fringes. Use nearest-neighbour scaling.
+
+### Current renderer compatibility
+
+For exports to the existing game only, the player renderer expects 64 × 64 cells with rows up, left, down, right. Walk has a standing frame and eight steps. Idle has two frames, slash six and shoot thirteen. Confirm against [walk.ts](src/walk.ts) and [overworld.ts](src/overworld.ts). The portrait has a 64 × 64 face area in an 80 × 80 frame. Keep equipment layers registered at the same foot pivot throughout each cycle.
+
+Inspect at 1× on pale sand, dark stone and foliage. Squint or desaturate to check separation. Compare the portrait against the standing pose, then inspect each turn for mirrored details, foot slip, clipping and stray pixels. Try light and dark dyes, tall horns under headwear, glasses and a beard. Check the creator, initiative strip and arena before replacing animated assets.

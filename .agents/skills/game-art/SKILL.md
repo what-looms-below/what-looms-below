@@ -5,6 +5,8 @@ description: Create or integrate concept art, pixel art, sprites, animation shee
 
 # Game art
 
+Read ART-BIBLE.md before generating or reviewing art. Use its examples for visual direction. Treat current renderer sizes as compatibility details and retain higher-resolution originals.
+
 For detailed camera planning use `skills/wlb-concept-art/SKILL.md`; for assets and editable maps use `skills/wlb-pixel-levels/SKILL.md`. Those guides and their helpers were recovered from earlier project work; verify their implementation-specific details against the current checkout.
 
 1. Establish use, subject, style, view, dimensions, animation frames, transparency and reference assets from the request and existing game. Ask about essential missing creative decisions; do not invent major story or mechanics.
@@ -20,4 +22,4 @@ For detailed camera planning use `skills/wlb-concept-art/SKILL.md`; for assets a
 - Use a stable body pivot and separate ground shadow. Keep silhouettes, compact color ramps and deliberate color blocks readable at native gameplay size; avoid noisy details. Test each frame against the arena and nearby heroes.
 - Synchronize movement frames with combat motion progress and idle frames with the scene clock. Keep animation visual only, preserving logical positions, targeting, depth sorting and movement costs. Provide a representative still idle pose in reduced-motion mode.
 
-For Icarel, maintain the established GBA-inspired tropical fantasy look: ocean and islets to the east, jungle and farms to the west, timber and thatch with brightly painted details. Preserve a shared world layout across camera views. Give objects visible volume, attachment and contact shadows; flat floor coverings are the exception. These are local direction and need not constrain other locations.
+For Icarel, maintain the tropical fantasy look: ocean and islets to the east, jungle and farms to the west, timber and thatch with brightly painted details. Preserve a shared world layout across camera views. Give objects visible volume, attachment and contact shadows; flat floor coverings are the exception. These are local direction and need not constrain other locations.

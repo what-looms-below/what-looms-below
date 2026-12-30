@@ -62,6 +62,8 @@ The opening oracle asks for a name (default “Intrepid Hero”). Each card show
 
 ## Art direction
 
+See the [art bible](ART-BIBLE.md) for the new visual direction and [player studies](concept-art/player-studies.png) for matching portraits and full bodies. These are concept references. The following describes the current playable implementation.
+
 Combat uses idle, walking and attack animations for both sides. Reduced motion skips those animations. The overworld preview uses four-direction walking sheets from the bundled Universal LPC generator. Gnomes and Halflings are shorter, Dwarves are shorter and broader, Goliaths are taller, and Elves are slimmer. Select an arrow to change direction or pause the walk to inspect a pose. The preview starts paused when reduced motion is enabled. Dragonborn and Tieflings can choose swept-back, upright or curled horns. The primary color dyes the shirt or tunic. The secondary color dyes the pauldrons, scarf, or cloak, depending on class. Changing class updates default colors and keeps custom dyes. Headwear and glasses can be combined. See the [artwork credits](public/sprite-credits.txt) for artists, licenses and modifications. The original face portraits take inspiration from the [Final Fantasy Tactics Advance portrait sheet](https://www.spriters-resource.com/game_boy_advance/fftacticsadv/asset/10395/). Gender changes the portrait’s jaw, eyes and brows and defaults to Neutral. All hair and beard styles remain available.
 
 ## Rules reference

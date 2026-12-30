@@ -5,6 +5,8 @@ description: Implement, troubleshoot and verify turn-based combat features using
 
 # Combat and arena verification
 
+Before creating or reviewing art, read ART-BIBLE.md. Check enemy silhouettes, attack poses, idle and travel against the arena floor and overlays.
+
 1. Inspect `src/icarel/battle.ts`, relevant combat modules, `src/arena.ts`, `tests/` and README combat sections. The arena uses the in-game battle panel and combat behavior; confirm current implementation rather than assuming a test-only rule.
 2. For SRD-derived mechanics also read `skills/srd-rules/SKILL.md`. Keep turn state and rules separate from the interface where practical. Verify interactions with movement, actions, reactions, turns and conditions as relevant.
 3. Add deterministic tests for successful and blocked actions, timing boundaries and interactions. Use controlled rolls where existing tests support them. The README documents `node --experimental-strip-types --test tests/*.test.ts` for supported Node versions.
