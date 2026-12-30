@@ -7,7 +7,7 @@ type Context = CanvasRenderingContext2D;
 
 // Stagger joints while keeping each course level around the room.
 export function stone(ctx: Context, width: number, height: number, seed: number) {
-  ctx.fillStyle = '#35223f';
+  ctx.fillStyle = '#201c36';
   ctx.fillRect(0, -height, width, height);
   const rows = 5;
   const h = height / rows;
@@ -17,7 +17,7 @@ export function stone(ctx: Context, width: number, height: number, seed: number)
       const n = Math.floor(x * 13 + row * 17 + seed * 31);
       const length = width / Math.max(2, Math.round(width / 35));
       const w = Math.min(width - x, !x && row % 2 ? length / 2 : length);
-      ctx.fillStyle = ['#714582','#754c8d','#804f90','#69447e','#774a87'][n % 5];
+      ctx.fillStyle = ['#514762','#594b68','#62556d','#483f5e','#564b68'][n % 5];
       ctx.fillRect(x, y, w - 1, h - 1);
       // Short chisel marks stay inside the bevels, including on half blocks.
       for (let i = 0; i < w / 3; i++) {
@@ -25,7 +25,7 @@ export function stone(ctx: Context, width: number, height: number, seed: number)
         ctx.fillStyle = mark % 3 ? '#31193722' : '#f6badc29';
         ctx.fillRect(x + 2 + mark % Math.floor(w - 6), y + 2 + (mark * 7) % Math.floor(h - 5), 1 + mark % 3, 1);
       }
-      ctx.fillStyle = '#e0b3ee77';
+      ctx.fillStyle = '#f1bc9e66';
       ctx.fillRect(x + 1, y, w - 3, 1);
       ctx.fillStyle = '#301c4677';
       ctx.fillRect(x, y + h - 2, w, 1);
@@ -36,12 +36,12 @@ export function stone(ctx: Context, width: number, height: number, seed: number)
 }
 
 function wood(ctx: Context, wall: number, width: number) {
-  ctx.fillStyle = '#622537';
+  ctx.fillStyle = '#39243b';
   ctx.fillRect(0, -94, width, 94);
   for (let x = 0; x < width; x += 10) {
-    ctx.fillStyle = ['#b5502d','#9e412b','#ae4726','#c25d32'][(x / 10 + wall) % 4];
+    ctx.fillStyle = ['#874036','#72333a','#7f3833','#984936'][(x / 10 + wall) % 4];
     ctx.fillRect(x, -94, 9, 94);
-    ctx.fillStyle = '#ef8e47';
+    ctx.fillStyle = '#c87946';
     ctx.fillRect(x, -88, 1, 82);
     ctx.fillStyle = '#65203366';
     ctx.fillRect(x + 5, -81 + x % 37, 1, 27);
@@ -58,9 +58,9 @@ function hang(ctx: Context, atlas: HTMLImageElement, side: number, kind: Ornamen
   const height = [60, 65, 60, 48, 59, 59, 55, 55, 64][index];
   const depth = kind === 'net' || kind === 'pennant' || kind === 'sail' ? 2 : 4;
   // Actual ink bounds within the nine transparent atlas cells.
-  const [u, v, w, h] = [[.19,.15,.66,.68],[.30,.12,.40,.72],[.06,.22,.87,.58],
+  const [u, v, w, h] = [[.18,.14,.70,.70],[.29,.12,.42,.74],[.05,.21,.88,.61],
     [.26,.17,.55,.64],[.07,.17,.86,.61],[.06,.17,.88,.61],
-    [.23,.10,.55,.76],[.23,.10,.55,.76],[.18,.06,.64,.80]][index];
+    [.20,.08,.60,.82],[.20,.08,.60,.82],[.16,.04,.68,.85]][index];
   const top = kind === 'door' ? -height : -48 - height / 2;
   ctx.save();
 

@@ -25,9 +25,11 @@ function vegetation() {
   for (let x = -10; x < 16; x += 1.5) {
     for (let y = .5; y < 25; y += 1.5) {
       if (x >= -.5 && y <= 15) continue;
-      const seed = Math.abs(Math.round(x * 13 + y * 5));
-      const kind = seed % 4 === 0 ? 'palm' : seed % 3 === 0 ? 'bush' : 'tree';
-      plants.push({ kind, x, y, width: kind === 'bush' ? 77 : 106 + seed % 30, radius: 0 });
+      // Stagger the non-blocking forest beyond the playable boundary.
+      const seed = Math.abs(Math.floor(Math.sin(x * 73 + y * 157) * 43759));
+      const kind = (['palm', 'banana', 'tree', 'tree', 'bush'] as const)[seed % 5];
+      plants.push({ kind, x: x + (seed % 11 - 5) * .08, y: y + (seed % 13 - 6) * .06,
+        width: kind === 'bush' ? 68 : 89 + seed % 53, radius: 0 });
     }
   }
   return plants;
@@ -81,7 +83,44 @@ export function drawSprite(ctx: CanvasRenderingContext2D, item: ReturnType<typeo
 export function drawShadow(ctx: CanvasRenderingContext2D, item: ReturnType<typeof sprite>) {
   ctx.save();
   ctx.translate(item.x, item.y);
-  ctx.fillStyle = '#45155242';
+  const { kind } = item.prop;
+  // The lagoon is on the negative Y side. Project the inland cast separately
+  // from the contact patch so the foot of the prop stays fixed during turns.
+  const canopy = kind === 'palm' || kind === 'banana' || kind === 'tree';
+  if (canopy || kind === 'hall' || kind === 'house' || kind === 'stall' || kind === 'well') {
+    const reach = item.width * (canopy ? .43 : .23);
+    const shade = project({ x: 0, y: reach / halfWidth }, 0, item.angle);
+    ctx.save();
+    ctx.translate(shade.x, shade.y);
+    ctx.scale(1, .5);
+    ctx.fillStyle = '#25204349';
+    ctx.beginPath();
+    if (canopy) {
+      for (let i = 0; i < 9; i++) {
+        const theta = i * Math.PI * 2 / 9 + (item.windPhase ?? 0);
+        const radius = item.width * (.19 + .025 * (i % 3));
+        const x = Math.cos(theta) * radius, y = Math.sin(theta) * radius;
+        ctx.moveTo(x, y);
+        ctx.ellipse(x, y, radius, radius * (kind === 'tree' ? .74 : .32), theta, 0, Math.PI * 2);
+      }
+    } else if (kind === 'well') {
+      ctx.arc(0, 0, item.width * .35, 0, Math.PI * 2);
+    } else {
+      ctx.rotate(Math.PI / 4);
+      const side = item.width * .66;
+      ctx.roundRect(-side / 2, -side / 2, side, side, 4);
+      if (kind === 'stall') {
+        for (let i = 0; i < 7; i++) {
+          const x = side * ((i + .5) / 7 - .5);
+          ctx.moveTo(x, side / 2);
+          ctx.arc(x, side / 2, side / 14, 0, Math.PI * 2);
+        }
+      }
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#27183462';
   if (item.prop.kind === 'chest') {
     if (item.flip) ctx.scale(-1, 1);
     ctx.transform(1, .5, -1, .5, 0, 1);

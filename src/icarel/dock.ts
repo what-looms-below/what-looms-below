@@ -43,7 +43,23 @@ export function dock(ctx: Context, angle: number, grid: boolean) {
   const near = angle < 2 ? 10.46 : 8.54;
   const far = 19 - near;
   const rows = [-.78, -2.25, -3.76, -5.28];
-  for (const y of rows) piling(ctx, at(far, y), y === rows[0]);
+  function railing(x: number) {
+    ctx.save();
+    for (let i = 1; i < rows.length; i++) {
+      const a = at(x, rows[i - 1]), b = at(x, rows[i]);
+      for (const [offset, color] of [[1, '#482337'], [0, '#d98b48'], [-1, '#ffdc8a']] as const) {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y - 8 + offset);
+        ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + 5 + offset, b.x, b.y - 8 + offset);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    for (const y of rows) piling(ctx, at(x, y), y === rows[0]);
+  }
+  railing(far);
   for (let i = 0; i < 4; i++) {
     const a = corners[i], b = corners[(i + 1) % 4];
     if (b.x >= a.x) continue;
@@ -54,13 +70,13 @@ export function dock(ctx: Context, angle: number, grid: boolean) {
   ctx.transform(1, .5, -1, .5, 0, 0);
   ctx.rotate(angle * Math.PI / 2);
   ctx.translate(8.5 * rise, -5.5 * rise);
-  ctx.fillStyle = '#552938';
+  ctx.fillStyle = '#39243b';
   ctx.fillRect(0, 0, 56, 140);
   for (let i = 0; i < 20; i++) {
     const y = i * 7, inset = i % 3 === 0 ? 1 : 0;
-    ctx.fillStyle = ['#d47a40','#c56a35','#e69148','#d88642','#be6237'][i % 5];
+    ctx.fillStyle = ['#b86e46','#a75539','#da8255','#c27048','#aa593f'][i % 5];
     ctx.fillRect(inset, y, 56 - inset * 2, 6);
-    ctx.fillStyle = '#ffc66a';
+    ctx.fillStyle = '#f3bb70';
     ctx.fillRect(inset, y, 56 - inset * 2, 1);
     ctx.fillStyle = '#85352888';
     ctx.fillRect(6 + i * 7 % 23, y + 3, 8 + i % 11, 1);
@@ -77,5 +93,5 @@ export function dock(ctx: Context, angle: number, grid: boolean) {
     for (let x = 0; x < 56; x += 28) for (let y = 0; y < 140; y += 28) ctx.strokeRect(x, y, 28, 28);
   }
   ctx.restore();
-  for (const y of rows) piling(ctx, at(near, y), y === rows[0]);
+  railing(near);
 }

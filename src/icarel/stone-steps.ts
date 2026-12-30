@@ -53,17 +53,17 @@ export function stoneStep(ctx: Context, corners: Point[], row: number, column: n
     const lip = 6.7 + sample(k+2) * .6;
     if (front) {
       const depth = drop + 1;
-      path('#543731', true, at(7,start), at(7,end), at(7,end,depth), at(7,start,depth));
-      path(sample(k+3) > .5 ? '#926453' : '#825249', true,
+      path('#372a45', true, at(7,start), at(7,end), at(7,end,depth), at(7,start,depth));
+      path(sample(k+3) > .5 ? '#756072' : '#574861', true,
         at(7,start+1), at(7,end), at(7,end-1,depth-1), at(7,start+1,depth-1));
-      path('#bc8664', false, at(7,start+1,1), at(7,mid,1));
+      path('#ae8781', false, at(7,start+1,1), at(7,mid,1));
     }
-    const tone = ['#d3a379','#c7946e','#e1b78b','#d8af86'][Math.floor(sample(k+4)*4)];
+    const tone = ['#cea28b','#bb9389','#d6b39a','#d4ab92'][Math.floor(sample(k+4)*4)];
     path(tone, true, at(.3,start+.4), at(.3,end-.5), at(lip-chip,end-.5),
       at(lip,end-chip), at(lip,mid+1), at(lip-.8,mid), at(lip,mid-1),
       at(lip,start+1), at(lip-1,start+.4));
-    path('#ffda99', false, at(lip-.6,start+1), at(lip-.6,mid-1));
-    path('#f5ca91', false, at(lip-.5,mid+1), at(lip-.5,end-chip));
+    path('#ffe6b9', false, at(lip-.6,start+1), at(lip-.6,mid-1));
+    path('#f6d6a0', false, at(lip-.5,mid+1), at(lip-.5,end-chip));
     for (let j = 0; j < 5; j++) {
       const p = at(1 + sample(k+j+5)*4, start+1 + sample(k+j+10)*(end-start-2));
       ctx.fillStyle = j % 2 ? '#8b594683' : '#ffe3adbd';
@@ -79,7 +79,7 @@ export function stoneStep(ctx: Context, corners: Point[], row: number, column: n
     if (!(v === 0 ? edgeStart : edgeEnd)) continue;
     const dir = v === 0 ? 1 : -1;
     const reach = 2 + sample(v+46)*4;
-    path('#637729', true, at(0,v), at(1,v+dir*reach), at(5,v+dir*2), at(7,v));
+    path('#39624b', true, at(0,v), at(1,v+dir*reach), at(5,v+dir*2), at(7,v));
     if (sample(47+v) < .56) tuft(2 + sample(v+48)*4,v+dir*2,5);
   }
 }
