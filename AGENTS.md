@@ -8,6 +8,10 @@ The game includes a level-one character creator, Icarel exploration and dialogue
 
 ## Project workflows
 
+Before generating or revising any artwork, read [ART-BIBLE.md](ART-BIBLE.md) and inspect its project examples. Use it for current visual direction across levels, players, NPCs and enemies.
+
+The bible supersedes older GBA styling in the art and camera guides. For level work check the route and landmark from each view. For players and NPCs compare silhouette, fastenings and colours across both scales. For combat check idle, movement and attack poses against arena overlays.
+
 Read the relevant guide before work in these areas. The project skills live in `.agents/skills/`.
 Some guides still reference the former `skills/` location; resolve those references under `.agents/skills/` instead.
 

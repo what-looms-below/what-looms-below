@@ -1,9 +1,11 @@
 ---
 name: wlb-concept-art
-description: Design original What Looms Below concept art, GBA-style exploration scenes, tactical battle mockups and matching quarter-turn views from a shared layout. Use for visual development and camera studies. For playable content or editor imports use wlb-pixel-levels.
+description: Design original What Looms Below concept art, pixel art exploration scenes, tactical battle mockups and matching quarter-turn views from a shared layout. Use for visual development and camera studies. For playable content or editor imports use wlb-pixel-levels.
 ---
 
 # Concept art for What Looms Below
+
+Before creating or reviewing art, read ART-BIBLE.md. Block actor, route and landmark in three values. Preserve world lighting across views.
 
 This guide and its helper were recovered from the earlier project workflow. Check paths, camera behavior and current project conventions before applying implementation-specific details. User instructions take precedence.
 
@@ -17,7 +19,7 @@ Give every generated asset readable volume at gameplay size. Only surfaces that 
 
 - Compose for the elevated game camera. Pick a focal landmark, one readable route and a secondary detail that gives the place a purpose. Test the silhouette of a hero at gameplay size. Keep exploration open. For a tactical study, align grid lines to floors, stairs and landings and reveal cover, height changes and viable paths. Only show UI the brief calls for.
 - For Icarel, keep ocean and distant islets east, jungle and coconut or banana farms west. Shape the village with rough timber, thatch, painted shutters and doors. Contrast warm sand with cool foliage shadows and bright water. Treat this as local geography, not a template for every region.
-- Match the original GBA-inspired look with compact color ramps, deliberate stepped edges, clear silhouettes, clustered highlights and consistent pixel density. Use original designs. When references are requested, study scale and shading from the specified sources, including the [GBA gallery](https://www.spriters-resource.com/game_boy_advance/). Do not lift sprites. Check a small preview before adding finer texture.
+- Check highlights, stepped edges and silhouette at gameplay size before adding texture. Use original designs.
 - Use image generation for new illustrated concepts. Anchor subsequent artwork to the approved image, palette and light direction. Request distinct front, side and rear features for asymmetric scenery. Keep labels outside the artwork.
 
 ## Keep camera views consistent

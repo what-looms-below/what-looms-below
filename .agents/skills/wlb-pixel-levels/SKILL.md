@@ -5,6 +5,8 @@ description: Turn a What Looms Below concept image, camera plan or written idea 
 
 # Build assets and editable levels
 
+Before creating or reviewing art, read ART-BIBLE.md. Keep paths quiet and texture clustered along edges. Check actor contrast from each camera.
+
 This guide and its helper were recovered from the earlier project workflow. Atlas dimensions, catalog entries, available surfaces and other implementation details below are historical examples; inspect the current code and assets before relying on them.
 
 Read AGENTS.md and the Level editor section in README.md. Work from the current checkout. The paths below describe the Icarel implementation. Check the actual types and loaders before editing. Match scope to the request. An asset can be delivered independently, a map using existing art can ship as JSON alone, and a new object kind needs implementation before a map can reference it.

@@ -5,6 +5,8 @@ description: Change or verify the level-one character creator, character choices
 
 # Character creator
 
+Before creating or reviewing art, read ART-BIBLE.md. Inspect concept-art/player-studies.png. Preserve anatomy, fastenings and dyes across portrait and body.
+
 1. Read the character creation and art direction sections of `README.md`; inspect relevant `src/` rules, guides, views, sprite modules and tests. For rule changes also read `skills/srd-rules/SKILL.md`.
 2. Keep rules and choice validation separate from rendering. Check dependencies between species, class, background, spells, equipment and scores; preserve valid selections when navigating backward and invalidate dependent choices when necessary.
 3. Verify saved-character and JSON behavior when changing the model. Check both portraits and overworld sprites when changing appearance; use `public/sprite-credits.txt` and the pinned LPC generator workflow for assets and licenses.
