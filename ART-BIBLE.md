@@ -18,6 +18,63 @@ Observations from the [Sea of Stars Steam gallery](https://store.steampowered.co
 | Violet camp | A path divides clusters of people. Head shapes and stances distinguish figures at a distance. | Group villagers around work. Leave negative space beside hands and tools. |
 | Luminous tree | Repeated hanging shapes frame a single bright fork in the trunk. | Repeat one local shape at three scales. Give only the destination the full highlight range. |
 
+## Reading the scene in motion
+
+Selected moments from [Gamer's Little Playground's Sea of Stars walkthrough](https://www.youtube.com/watch?v=gpxpjQX78DI). Watch each passage at normal speed first. Follow the party with your eyes and notice which surfaces stay quiet as the camera moves.
+
+| Study | What happens on screen | Direction for What Looms Below |
+| --- | --- | --- |
+| [2:07:05–2:07:17](https://www.youtube.com/watch?v=gpxpjQX78DI&t=7625s) · Crossing shadow | A rock shelf briefly hides part of the party. Pale heads remain distinct as the runners cross a broad shadow and emerge beside golden grass. | Design the whole crossing in light and shade. Carry shade across clothes, props and ground together. Preserve a small light-facing plane on each head or shoulder, including on dark outfits. |
+| [4:34:54–4:35:04](https://www.youtube.com/watch?v=gpxpjQX78DI&t=16494s) · Attack | A thin green arc leads into a white burst on the target. A few flecks disperse and the dark floor separates the combatants again. | Give anticipation, contact and recovery distinct shapes. Peak contrast belongs at contact. Clear the target's feet and status marks by recovery. Keep effect lighting independent of tactical visibility. |
+| [6:52:26](https://www.youtube.com/watch?v=gpxpjQX78DI&t=24746s) · Library | A cold vertical strip of window light continues below a narrow crossing. Shelves recede into darkness within a few steps of the party. | Show depth in storage rooms by carrying one beam across a floor, up a crate face and over its rim. Let distant shelves share a shadow colour. |
+| [9:09:48](https://www.youtube.com/watch?v=gpxpjQX78DI&t=32988s) · Coast | Uneven patches of packed earth cross pale sand. A palm shadow reaches into the open path. Flowers and stones collect where cliff meets grass. A narrow, scalloped line marks the water. | Paint wear across several tiles at once. Let one recognisable shadow cross the route. Group small marks at changes of material and leave long stretches of sand clear. |
+| [11:27:15](https://www.youtube.com/watch?v=gpxpjQX78DI&t=41235s) · Colossal opponent | Two enormous fists frame the party. Bright flame separates their contours from the dark mass behind them. | Give a large threat room above the party. Keep the floor around the heroes quiet and leave gaps between limbs so the wind-up reads at gameplay zoom. |
+| [13:44:43](https://www.youtube.com/watch?v=gpxpjQX78DI&t=49483s) · Candlelit chamber | Twisting roots dominate a room painted in close shades of red. Tiny candle flames and pale hair stand out. | Let one colour unite an interior. Test a hero dressed in that same colour and separate the silhouette with a change in brightness at the back wall. |
+| [16:02:10](https://www.youtube.com/watch?v=gpxpjQX78DI&t=57730s) · Bright arena | Faint floor markings appear in patches. A strong angular shadow echoes the enemy's projecting limbs. | On pale floors, use a compact contact shadow at the feet and a directional cast shadow for reach and height. Keep the occupied tile unambiguous. |
+
+### First Icarel study · market to pier
+
+1. **Market.** Run a broad, scuffed strip from the stalls toward the steps. Widen it where customers gather and pinch it between posts. Put the brightest cloth edge on the stall nearest the turn. Group the other awnings and neighbouring trees into quieter bands of colour.
+2. **Steps.** Let a palm fan cast a broken shadow across two surfaces. Keep the step lips readable through it. When a crown hides the player, fade only the overlapping foliage. Keep the trunk, roots and contact shadow anchored. Move leaf tips in the breeze while the trunk stays still.
+3. **Shore.** Break the straight sand edge with shallow tongues of wet sand and short gaps in the foam. Keep the reef fixed beneath moving surface glints. Anchor each crest to the shore so a ripple cannot make the bank appear to move.
+
+Record the walk at gameplay zoom, pause under the canopy and turn through all four views. On replay, check whether you can follow the same character through shade, see the next step before reaching it and find the pier again after each turn. Repeat with reduced motion and with the grid both visible and hidden. If the route disappears, adjust the large light and dark shapes before adding texture or increasing sprite density.
+
+## Art direction across regions
+
+Carry the elevated three-quarter view, stepped contours, grouped pixels and readable foot contact across the world. Give each place its own shapes, materials and light. Icarel's painted timber, honey sunlight and lagoon palette belong to that coast. The following studies are visual options for future briefs, with no implied map or story commitments.
+
+### Landscape studies
+
+| Setting | How the eye travels | Props and local motion |
+| --- | --- | --- |
+| Dense forest | Overlapping crowns form a deep blue-green ceiling. A ribbon of pale exposed roots bends toward a forked trunk. Break the canopy over the fork so the player sees both exits together. | Give fallen limbs, trail markers and cut stumps the same split grain. Stir a few fern tips in the opening. Keep the roots still. |
+| Mountain pass | Stack distant ridges in progressively paler blue. A rust-coloured shelf wraps around a dark buttress. Show the next landing across the gap before the path doubles back. | Repeat angled fractures in the cliff, retaining stones and cairns. Let grass bend on exposed lips while sheltered tufts stay upright. |
+| Snowfield | Reserve near-white for sun-facing banks. A shallow blue trough leads to a dark notch between rocks. Use deeper violet beneath overhangs so pale outfits remain visible. | Bank snow against the windward sides of posts and sled runners. Blow loose powder across isolated patches, leaving ledge boundaries clear. |
+| Marsh | Separate still, dark pools from mossy raised ground with a narrow bank face and broken reflected stems. A leaning tree frames the far end of a causeway. | Graduate reeds from dense clumps to snapped stalks beside worn boards. Let rings distort a reflection while the post and its contact stay fixed. |
+
+### Built spaces and underground levels
+
+| Setting | Light and scale | Props and play space |
+| --- | --- | --- |
+| Dense city street | Tall façades cast a continuous cool shadow. A sunlit arch closes the long view. Use a projecting balcony to frame a side lane. | Repeat the balcony's ironwork on drain covers and brackets. Stagger overhead signs so their silhouettes separate on the return walk. |
+| Archive or workshop | One high window lights a work surface and the wall beyond. Amber task lights pick out hands and tool edges. Reduce distant shelves to broad bands. | Show a process through three objects, such as a cut sheet, a half-bound book and a press. Keep the aisle wide enough to see a passing figure's hands. |
+| Cavern or mine | A pale mineral seam follows a wall down into a shaft. Lose its contrast with depth. Give the walkable lip a continuous top plane and a visible underside. | Repeat wedge shapes in broken rock, braces and chocks. Place intermittent drips below the lip, away from the silhouettes of actors on the crossing. |
+| Monumental ruin | A broken ring above a low doorway establishes scale. Echo its curve in the floor with a few worn fragments. Save the strongest rim light for the opening. | Compare the doorway to a standing hero, then repeat that smaller scale in stair blocks and fittings. Cluster rubble against piers so the arena centre stays readable. |
+
+### Compose for the approach and the return
+
+Use the same world layout, camera pitch and zoom for each quarter turn. Name the views by what they reveal. A bend or an asymmetric room can make the two side views very different.
+
+| View | Question to answer at gameplay size | Example correction |
+| --- | --- | --- |
+| Approach | What draws the eye beyond the next few steps? | Show the crown of the arch above the nearer roofs before its doorway comes into view. |
+| First side | Can the player distinguish overlapping heights? | Expose the bridge fascia and a strip of shadow on the lower path. |
+| Reverse | What identifies the landmark from behind? | Continue the arch's chipped keystone through to the rear and show the worn threshold beneath it. |
+| Opposite side | What happens when the tallest foreground object crosses the party? | Separate a column's upper shaft from its base. Soften the obstructing portion while retaining the footprint. |
+
+For each new region, make a small greyscale study of the entry, the most enclosed passage and the widest playable space. Compare them at the same actor scale. Then add colour and check a light outfit, a dark outfit and one close to the local ground colour. In combat spaces, repeat with the largest intended enemy at full attack extension and the targeting overlay visible.
+
 ## Colour and light
 
 Start with these original Icarel ramps, dark to light. Pick three or four steps per material. Share shadow colours across neighbouring objects. Preserve custom player dyes.
@@ -103,7 +160,19 @@ Draw compact adventurers roughly three heads high, seen slightly from above. Sta
 
 **Player pairs.** Design the body first. Carry the same hair part, horn direction, skin, iris, collar and fastening into a three-quarter bust. Keep both eyes clear where anatomy permits. Frame crown to upper chest with room for ears and headwear. Enlarge the expression through brow angle, cheek plane and mouth corner. Keep metal highlights subordinate to the eyes.
 
-**Species.** Use Human as the scale reference. Stretch Elf limbs and expose ear tips. Broaden Dwarf shoulders and shorten the stride. Give Gnomes and Halflings lower centres of gravity and Goliaths a taller reach. Preserve the Orc’s jaw, Dragonborn’s muzzle and Tiefling’s horn roots at the smallest size. Allow every hair and beard choice.
+**Species.** Use Human as the scale reference. Stretch Elf limbs and expose ear tips. Broaden Dwarf shoulders and shorten the stride. Give Gnomes and Halflings lower centres of gravity and Goliaths a taller reach. Preserve the Orc’s jaw, Dragonborn’s muzzle and Tiefling’s horn roots at the smallest size.
+
+### Playable roster
+
+Use the ranger and Chief Gourd as the style reference. Paint the entire head as one shape with a calm, closed-mouth resting expression. Keep ear shape and species anatomy consistent across all five faces, including long pointed gnome ears and rounded dwarf ears. Carry the brow, hair silhouette, horn roots and jaw through the turnaround. Keep the same identity across classes. Compare the three-quarter portrait and standing pose with the front, profile and rear walk frames. The profile faces left and mirrors for right. On [each species sheet](public/heroes), rows are faces 1 through 5 and columns are three-quarter, front, profile and rear. The current renderer samples 240 px cells. Keep the neck anchored when sizing a new silhouette.
+
+Keep the same row order on the [expression sheets](public/moods). Paint happy, embarrassed and angry portraits at the same three-quarter angle. The fourth column is a neutral rear diagonal for running. Overworld faces stay neutral. Use warm orange for the skin, including ears, highlights and shadows. Use cobalt blue for hair, beards and horns. These indicate which colour to apply in the game. Reserve plum ink for outlines and neutral white for eye and tooth highlights.
+
+Review all 540 portrait and overworld pairs below. In each sheet the five rows follow the same order as the turnarounds. Columns run Bard, Cleric, Monk, Paladin, Ranger, Sorcerer, Warlock, Wizard, Barbarian, Fighter, Rogue and Druid.
+
+[Dragonborn](concept-art/roster/Dragonborn.webp) · [Dwarf](concept-art/roster/Dwarf.webp) · [Elf](concept-art/roster/Elf.webp) · [Gnome](concept-art/roster/Gnome.webp) · [Goliath](concept-art/roster/Goliath.webp) · [Halfling](concept-art/roster/Halfling.webp) · [Human](concept-art/roster/Human.webp) · [Orc](concept-art/roster/Orc.webp) · [Tiefling](concept-art/roster/Tiefling.webp)
+
+### Supporting cast
 
 **NPCs.** Use the same anatomy and light. Give each occupation a characteristic stance and one large prop. A dock worker braces with one shoulder under a rope coil. A merchant leans forward with sleeves tucked back. Keep the face clear and simplify trim in crowds.
 
@@ -119,10 +188,12 @@ Compare full scenes at 1080p, 1440p and 4K with typical desktop scaling. Check w
 
 ## Production handoff
 
-For each generation specify subject, silhouette, camera, light source, material ramps, anchor, output size and exclusions. Attach the closest approved project example. Keep concept sheets outside runtime assets. Export transparent sprites without baked ground shadows or matte fringes. Use nearest-neighbour scaling.
+For each generation specify subject, silhouette, camera, light source, material ramps, anchor, output size and exclusions. For a new region, choose a dominant shape, a local material, a landmark and one source of motion. Attach the closest approved project example and state which qualities to carry over. When using Icarel for a different region, use it for scale and pixel treatment only. Keep concept sheets outside runtime assets. Export transparent sprites without baked ground shadows or matte fringes. Use nearest-neighbour scaling.
 
 ### Current renderer compatibility
 
-For exports to the existing game only, the player renderer expects 64 × 64 cells with rows up, left, down, right. Walk has a standing frame and eight steps. Idle has two frames, slash six and shoot thirteen. Confirm against [walk.ts](src/walk.ts) and [overworld.ts](src/overworld.ts). The portrait has a 64 × 64 face area in an 80 × 80 frame. Keep equipment layers registered at the same foot pivot throughout each cycle.
+The player uses 128 × 144 samples per frame, drawn at 64 × 72 world units. [outfits.png](public/outfits.png) has twelve rows in [costume order](src/costume.ts), each with 128 × 128 front, left and rear cells. Mirror the profile for right. Reserve cobalt for primary dye and moss green for secondary dye. Keep warm metal, skin and leather separate. Start the neckline on row 14. Draw the torso, mantle and full hanging hem together without fixed limbs. Fit boots and arms from the joint sheet. At rest compare the three-quarter head, offset hands and planted stance with the villagers. During travel turn the face into the walk and let the hem trail the hips. Preview each outfit on light and dark ground with both dyes changed. Use [cast.png](public/cast.png) for costume details. Its eight-column grid contains 160 px cells, with twelve portrait shoulders followed by sixteen limb pieces. Check the [joint poses](src/rig.ts) at contact and passing. Leave the knees exposed below the hem and the elbows clear of the belt. Check both foot contacts, knee lift, arm opposition and coat hems in the eight walk frames. [villagers.png](public/icarel/villagers.png) pairs NPC portraits above their standing sprites.
+
+For enemies, use the same material contrast and keep the shadow separate. The [harpy sheet](public/icarel/harpy-flight.png) has four columns with hover above flight. The last flight cell is the dive. The [crab motion strip](public/icarel/crab-motion.png) holds rest, raised claws, two lateral steps, wind-up and snap. Each cell is 128 × 128. Check both enemies on a grid with the player standing beside them.
 
 Inspect at 1× on pale sand, dark stone and foliage. Squint or desaturate to check separation. Compare the portrait against the standing pose, then inspect each turn for mirrored details, foot slip, clipping and stray pixels. Try light and dark dyes, tall horns under headwear, glasses and a beard. Check the creator, initiative strip and arena before replacing animated assets.

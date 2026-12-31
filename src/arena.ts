@@ -1,3 +1,4 @@
+import { facingDirection } from './walk.ts';
 import { spellChoices } from './icarel/level-one.ts';
 import { gateObstacles, type StoneGate } from './icarel/stone-gate.ts';
 import { classes, type CharacterClass } from './rules.ts';
@@ -15,8 +16,9 @@ import { battlePanel } from './icarel/battle-panel';
 import { battleBar, battleOverlay } from './icarel/battle-ui';
 import { createScene, heroArt, type EnemyHome, type SceneLayout } from './icarel/scene';
 import { OverworldRenderer } from './overworld';
-import { outfits, type SpriteAppearance } from './sprite';
-import { portraitPixels, portraitSize, portraitTheme } from './portrait';
+import { hero } from './roster.ts';
+import type { SpriteAppearance } from './sprite';
+import { renderPortrait, portraitSize, portraitTheme } from './portrait';
 import { arenaFloor } from './arena-floor';
 import { clampPoint, inside, isRocky, rocks, size, unproject } from './arena-map';
 import './icarel/play.css';
@@ -142,21 +144,13 @@ const artwork = new Map<CharacterClass, Awaited<ReturnType<typeof heroArt>>>();
 const jobs = new Map<Participant, CharacterClass>();
 
 function appearance(job: CharacterClass): SpriteAppearance {
-  return {
-    species: 'Human', characterClass: job, ...outfits[job], gender: 'Neutral',
-    headwear: 'None', eyewear: 'None', eyeColor: '#448681', skinColor: '#bc8064',
-    hairColor: '#342b28', beardColor: '#342b28', hairStyle: 'Short', beardStyle: 'None',
-  };
+  return hero('Human',job,'2');
 }
 
 function portrait(actor: Participant) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = portraitSize;
-  const ctx = canvas.getContext('2d')!;
-  for (const pixel of portraitPixels(appearance(jobs.get(actor)!), portraitTheme('Human', '', ''))) {
-    ctx.fillStyle = pixel.color;
-    ctx.fillRect(pixel.x, pixel.y, pixel.width, pixel.height);
-  }
+  void renderPortrait(canvas, appearance(jobs.get(actor)!), portraitTheme('Human', '', ''), layout.root);
   return canvas;
 }
 
@@ -234,7 +228,7 @@ async function openArena() {
       layout.heroes = battle.heroes.map(actor => {
         const facing = project(facings.get(actor) ?? { x: 1, y: 1 }, 0, angle);
         return { position: actor.position, art: artwork.get(jobs.get(actor)!)!,
-          direction: Math.abs(facing.x) > Math.abs(facing.y) ? facing.x > 0 ? 'right' : 'left' : facing.y > 0 ? 'down' : 'up' };
+          direction: facingDirection(facing) };
       });
       if (battle.finished) byId('help').textContent = battle.defeated ? 'Defeat' : 'Victory!';
     }

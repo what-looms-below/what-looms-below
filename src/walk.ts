@@ -1,16 +1,12 @@
 import type { Species } from './rules.ts';
-import { pixelArt, shadeColor } from './pixel-art.ts';
-import { hornPixels } from './horns.ts';
-import type { SpriteAppearance } from './sprite.ts';
 
-// LPC sheets use a standing frame followed by a full eight-frame stride.
-export const directions = ['up', 'left', 'down', 'right'] as const;
+export const directions = ['up', 'left', 'down', 'right', 'up-left', 'up-right', 'down-left', 'down-right'] as const;
 export type Direction = typeof directions[number];
 export const frameSize = 64;
 export const stride = 8;
+export const walkFramesPerSecond = 11;
 
-// Reserve room for the tallest body wearing a crown, even on the first row
-// of the sheet where the crown already touches the top edge.
+// Allow headroom above the shared foot baseline.
 export const previewHeight = frameSize + 8;
 const shoulder = 35;
 const sole = 59;
@@ -41,67 +37,17 @@ export function nextStep(frame: number) {
   return frame % stride + 1;
 }
 
-// The head dips on different beats in profile and front/back views.
-export function headDip(direction: Direction, frame: number) {
-  const profile = direction === 'left' || direction === 'right';
-  return frame % 4 === (profile ? 1 : 3) ? 1 : 0;
+
+export function facingDirection({x,y}: {x:number; y:number}): Direction {
+  const horizontal = x > 0 ? 'right' : 'left';
+  const vertical = y > 0 ? 'down' : 'up';
+  const edge = Math.tan(Math.PI/8);
+  if (Math.abs(x) <= Math.abs(y)*edge) return vertical;
+  if (Math.abs(y) <= Math.abs(x)*edge) return horizontal;
+  return vertical + '-' + horizontal as Direction;
 }
 
-export function headDetails(appearance: SpriteAppearance, direction: Direction) {
-  const { species, skinColor } = appearance;
-  const { dot, line, pixels } = pixelArt();
-  const shade = shadeColor(skinColor, -.42);
-  if (species === 'Dragonborn') {
-    const light = shadeColor(skinColor, .34);
-    const profile = direction === 'left' || direction === 'right';
-    const start = direction === 'left' ? 34 : direction === 'right' ? 23 : 26;
-    const end = profile ? start + 6 : 38;
-    for (let row = 0; row < 2; row++) {
-      const y = (profile ? 23 : 21) + row * 2;
-      for (let x = start + 2 * row; x < end; x += 4) {
-        line(shade, x,y, x+1,y+1, x+2,y);
-        dot(light, x+1,y);
-      }
-    }
-    if (direction === 'down') {
-      dot(shade, 29,32, 2);
-      dot(shade, 33,32, 2);
-      line('#2b2024', 26,31, 29,34, 34,34, 37,31);
-      dot('#fff2d6', 28,33, 1,2);
-      dot('#fff2d6', 35,33, 1,2);
-    } else if (direction === 'up') {
-      for (const x of [26,30,34]) line(shade, x,27, x+2,29, x+4,27);
-    }
-  } else if (direction === 'down' && species !== 'Orc') {
-    dot(shade, 30,33, 4);
-  }
-  if (species === 'Goliath' && (direction === 'down' || direction === 'left')) {
-    dot('#446579', 38,24, 2,8);
-    dot('#446579', 36,24, 3,2);
-  }
-  return pixels;
-}
-
-export function foregroundDetails(appearance: SpriteAppearance, direction: Direction) {
-  const { pixels, dot } = pixelArt();
-  if (appearance.beardStyle === 'Braided' && direction !== 'up') {
-    const x = direction === 'left' ? 23 : direction === 'right' ? 35 : 29;
-    for (let row = 0; row < 4; row++) {
-      const start = x + row % 2;
-      dot(shadeColor(appearance.beardColor, -.45), start, 38 + row * 2, 5, 3);
-      dot(appearance.beardColor, start + 1, 38 + row * 2, 3, 2);
-    }
-    dot('#edba62', x+1, 45, 4,2);
-  }
-  return pixels.concat(hornPixels(appearance, direction));
-}
-
-// The lizard brow is higher in profile. Fit head accessories to the actual
-// eyes instead of the human eye line used by the stock LPC accessories.
-export function accessoryOffset(path: string, direction: Direction) {
-  const profile = direction === 'left' || direction === 'right';
-  if (path.startsWith('facial/glasses/')) return profile ? -5 : -2;
-  if (path.startsWith('hat/magic/')) return profile ? -5 : -3;
-  if (path.startsWith('hat/headband/')) return -3;
-  return 0;
+export function nextDirection(current: Direction, random = Math.random()): Direction {
+  const options = directions.filter(d => d !== current);
+  return options[Math.floor(random * options.length)];
 }

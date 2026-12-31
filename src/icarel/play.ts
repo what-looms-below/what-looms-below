@@ -1,8 +1,9 @@
+import { facingDirection } from '../walk.ts';
 import { battleOverlay, battleBar } from './battle-ui';
 import type { Project } from '../editor/project';
 import { locationAt } from './locations';
 import type { SpriteAppearance } from '../sprite';
-import { stride, type Direction } from '../walk';
+import { walkFramesPerSecond, stride, type Direction } from '../walk';
 import { talkBox } from './talk';
 import { nearby, type Npc } from './dialogue';
 import { movement, project, views, walk } from './map';
@@ -94,7 +95,7 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
   let elapsed = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const keys = new Map<string, string>();
-  const talk = talkBox(root.querySelector('.icarel')!, name);
+  const talk = talkBox(root.querySelector('.icarel')!, name, scene.portrait);
   const prompt = root.querySelector<HTMLButtonElement>('.talk-prompt')!;
   const rotate = root.querySelector('#next-view')!;
   let active: Npc | undefined;
@@ -183,9 +184,8 @@ export async function play(root: HTMLElement, { name, appearance, stats, portrai
       canvas.height = height;
     }
     const look = project(facing, 0, angle);
-    const direction: Direction = Math.abs(look.x) > Math.abs(look.y) ?
-      (look.x > 0 ? 'right' : 'left') : (look.y > 0 ? 'down' : 'up');
-    const frame = elapsed && !reduced.matches ? 1 + Math.floor(elapsed * 10) % stride : 0;
+    const direction: Direction = facingDirection(look);
+    const frame = elapsed && !reduced.matches ? 1 + Math.floor(elapsed * walkFramesPerSecond) % stride : 0;
     const link = exit();
     travel.hidden = !link || talk.dialog.open || loading;
     if (link) {

@@ -1,7 +1,7 @@
 import { conversation, type Npc, type Line } from './dialogue';
 import { paintPanel } from './dialogue-panel';
 
-export function talkBox(root: HTMLElement, player: string) {
+export function talkBox(root: HTMLElement, player: string, portrait: (look: Npc['look']) => HTMLCanvasElement) {
   const script = conversation(player);
   // The dialog supplies modal focus and Escape handling. All visible UI is
   // painted by the game. Transparent buttons expose each painted option.
@@ -43,7 +43,7 @@ export function talkBox(root: HTMLElement, player: string) {
         return button;
       });
       repaint = () => {
-        const hits = paintPanel(canvas, npc, { ...line, replies }, selected);
+        const hits = paintPanel(canvas, npc, { ...line, replies }, selected, portrait(npc.look));
         hits.forEach(({ top, height }, i) => {
           buttons[i].style.top = top / canvas.height * 100 + '%';
           buttons[i].style.height = height / canvas.height * 100 + '%';

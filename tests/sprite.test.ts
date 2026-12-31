@@ -1,194 +1,57 @@
-import { bodyBands, frameSize, previewHeight, accessoryOffset, directions, nextStep, headDip, foregroundDetails } from '../src/walk.ts';
-import { hornPixels } from '../src/horns.ts';
-import { facePixels } from '../src/face.ts';
+import { faceTone } from '../src/cast.ts';
+import { hero, faces, faceId } from '../src/roster.ts';
+import { leg, arm } from '../src/rig.ts';
+import { bodyBands, frameSize, previewHeight, directions, facingDirection, nextDirection, nextStep } from '../src/walk.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { shadeColor } from '../src/pixel-art.ts';
-import { type SpriteAppearance, overworldLayers, hornShapes, hairStyles, beardStyles, headwearStyles } from '../src/sprite.ts';
-import { species } from '../src/rules.ts';
+import { readFileSync } from 'node:fs';
+import { species, classes } from '../src/rules.ts';
+import { footfall, costumeRows, dyeChannel, frames, stance, tileHeight } from '../src/costume.ts';
+import { outfits } from '../src/sprite.ts';
 
-const base = { species: 'Human' as const, characterClass: 'Fighter' as const, skinColor: '#bc8064', hairColor: '#342b28', gender: 'Neutral', eyeColor: '#448681', headwear: 'None', eyewear: 'None', beardColor: '#6f4a23', hairStyle: 'Short', beardStyle: 'None' };
+const base = hero('Human','Fighter','Neutral');
 
-test('class outfits and gender select matching LPC layers', () => {
-  for (const [gender, body] of [['Male', 'male'], ['Female', 'female'], ['Neutral', 'teen']]) {
-    const fighter = overworldLayers({ ...base, gender }).map(layer => layer.path);
-    assert.ok(fighter.includes('body/bodies/' + body));
-    assert.ok(fighter.includes('torso/armour/plate/' + body));
-    const rogue = overworldLayers({ ...base, gender, characterClass: 'Rogue' }).map(layer => layer.path);
-    assert.ok(rogue.includes('torso/armour/leather/' + body));
-    assert.ok(rogue.includes('neck/scarf'));
-    const druid = overworldLayers({ ...base, gender, characterClass: 'Druid' }).map(layer => layer.path);
-    assert.ok(druid.indexOf('cape/solid/bg') === 0);
-    assert.ok(druid.includes('cape/solid/fg'));
-    assert.ok(!druid.some(path => path.includes('armour')));
-  }
-});
-
-test('each selectable LPC layer has credits and matches the prepared catalog when available', () => {
-  const sheets = new URL('../public/lpc-generator/spritesheets/', import.meta.url);
-  const prepared = existsSync(sheets);
-  const credits = readFileSync(new URL('../public/sprite-credits.txt', import.meta.url), 'utf8').split(/\r?\n/);
-  const files = new Set<string>();
+test('all 540 roster entries have portrait and directional artwork and a class costume', () => {
+  const identities = new Set<string>();
   for (const ancestry of species) {
-    for (const gender of ['Female', 'Male', 'Neutral']) {
-      for (const characterClass of ['Fighter', 'Rogue', 'Druid'] as const) {
-        const options = [
-          ...Object.keys(hairStyles).map(hairStyle => ({ hairStyle })),
-          ...Object.keys(beardStyles).map(beardStyle => ({ beardStyle })),
-          ...Object.keys(headwearStyles).map(headwear => ({ headwear })),
-          { eyewear: 'Round glasses' },
-        ];
-        for (const option of options) {
-          const layers = overworldLayers({ ...base, species: ancestry, gender, characterClass, ...option });
-          for (const { path } of layers) {
-            files.add(path + '/walk.png');
-          }
-        }
-      }
+    const alternate = readFileSync('public/moods/'+ancestry+'.png');
+    assert.equal(alternate.readUInt32BE(16),960);
+    assert.equal(alternate.readUInt32BE(20),1200);
+    const sheet = readFileSync('public/heroes/'+ancestry+'.png');
+    assert.equal(sheet.readUInt32BE(16),4*240);
+    assert.equal(sheet.readUInt32BE(20),5*240);
+    for (const face of faces) for (const job of Object.keys(classes) as Array<keyof typeof classes>) {
+      const look = hero(ancestry,job,face);
+      assert.match(look.skinColor,/^#[a-f0-9]{6}$/i);
+      identities.add([ancestry,look.face,costumeRows[job]].join('/'));
     }
   }
-  for (const file of files) {
-    assert.ok(credits.includes(file), file);
-    if (prepared) {
-      for (const [pose, columns] of Object.entries({ walk: 9, idle: 2, slash: 6, shoot: 13 })) {
-        const path = file.replace('walk.png', pose + '.png');
-        const png = readFileSync(new URL(path, sheets));
-        assert.equal(png.readUInt32BE(16), columns * 64, path);
-        assert.equal(png.readUInt32BE(20), 4 * 64, path);
-      }
-    }
-  }
+  assert.equal(identities.size,540);
+  assert.equal(faceId('Male'),'1');
+  assert.equal(faceId('Neutral'),'2');
+  assert.equal(faceId('Female'),'3');
+  assert.equal(faceId('invalid'),'2');
 });
 
-test('skin, hair and beard colors apply to separate layers', () => {
-  const layers = overworldLayers({ ...base, beardStyle: 'Long' });
-  assert.equal(layers.find(l => l.path.startsWith('body/'))?.tint, base.skinColor);
-  assert.equal(layers.find(l => l.path.startsWith('hair/'))?.tint, base.hairColor);
-  assert.equal(layers.find(l => l.path.startsWith('beards/'))?.tint, base.beardColor);
-  assert.ok(!overworldLayers({ ...base, hairStyle: 'Bald' }).some(l => /^(hair|beards)\//.test(l.path)));
-  assert.equal(shadeColor('#000000', 0.5), '#808080');
-  assert.match(shadeColor('invalid', -0.3), /^#[0-9a-f]{6}$/);
+test('all classes have a distinct outfit with front, profile and rear art', () => {
+  const png = readFileSync('public/outfits.png');
+  assert.equal(png.readUInt32BE(16), 3 * 128);
+  assert.equal(png.readUInt32BE(20), Object.keys(outfits).length * 128);
+  assert.deepEqual(Object.keys(costumeRows).sort(), Object.keys(outfits).sort());
+  assert.equal(new Set(Object.values(costumeRows)).size, 12);
+  assert.equal(dyeChannel(33,50,128), 'primary');
+  assert.equal(dyeChannel(45,89,37), 'secondary');
+  assert.equal(dyeChannel(196,98,36), undefined);
+  assert.equal(dyeChannel(195,195,195), undefined);
 });
 
-// Compare the composited artwork so a completely obscured layer cannot pass.
-function portrait(options: Partial<SpriteAppearance>) {
-  const grid = Array<string>(64 * 64).fill('');
-  for (const { x, y, width, height, color } of facePixels({ ...base, ...options })) {
-    assert.ok([x, y, width, height].every(Number.isInteger));
-    assert.ok(x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= 64 && y + height <= 64);
-    for (let row = y; row < y + height; row++) {
-      const start = row * 64 + x;
-      grid.fill(color, start, start + width);
-    }
-  }
-  return grid.join('|');
-}
-
-test('each species has distinct 64x64 portraits across gender, hair and beard combinations', () => {
-  const images = new Set<string>();
-  for (const ancestry of species) {
-    for (const gender of ['Female', 'Male', 'Neutral']) {
-      for (const hairStyle of ['Bald', 'Short', 'Long', 'Mohawk']) {
-        for (const beardStyle of ['None', 'Short', 'Long', 'Braided']) {
-          const image = portrait({ species: ancestry, gender, hairStyle, beardStyle });
-          assert.ok(!images.has(image), [ancestry, gender, hairStyle, beardStyle].join(' '));
-          images.add(image);
-        }
-      }
-    }
-  }
-});
-
-test('portrait reflects the selected colors and class clothing', () => {
-  const original = portrait({});
-  for (const key of ['skinColor', 'hairColor']) {
-    assert.ok(portrait({ [key]: '#abcdef' }).includes('#abcdef'));
-  }
-  assert.equal(portrait({ beardColor: '#abcdef' }), original);
-  const bearded = portrait({ beardStyle: 'Braided', beardColor: '#abcdef' });
-  assert.ok(bearded.includes('#abcdef') && bearded.includes(base.hairColor));
-  assert.equal(new Set([original, portrait({ characterClass: 'Druid' }), portrait({ characterClass: 'Rogue' })]).size, 3);
-});
-
-test('each new style has distinct portrait artwork and glasses can be layered over headwear', () => {
-  for (const [field, choices] of Object.entries({ hairStyle: hairStyles, beardStyle: beardStyles, headwear: headwearStyles })) {
-    const images = Object.keys(choices).map(value => portrait({ [field]: value }));
-    assert.equal(new Set(images).size, images.length, field);
-  }
-  for (const headwear of Object.keys(headwearStyles)) {
-    const options = { ...base, headwear, eyewear: 'Round glasses' };
-    assert.notEqual(portrait(options), portrait({ headwear }));
-    const layers = overworldLayers(options);
-    assert.ok(layers.some(layer => layer.path.startsWith('facial/glasses/')));
-    assert.equal(layers.some(layer => layer.path.startsWith('hat/')), headwear !== 'None');
-  }
-});
-
-test('both outfit colors reach the portrait and the class-specific LPC layers', () => {
-  for (const characterClass of ['Fighter', 'Rogue', 'Druid'] as const) {
-    const options = { ...base, characterClass, primaryColor: '#abdbea', secondaryColor: '#883344' };
-    const layers = overworldLayers(options);
-    for (const color of [options.primaryColor, options.secondaryColor]) {
-      assert.ok(layers.some(layer => layer.tint === color));
-      assert.ok(portrait(options).includes(color));
-    }
-  }
-});
-
-test('walk loops without the standing tile and follows each directional head dip', () => {
-  let frame = 0;
-  const sequence = Array.from({ length: 9 }, () => frame = nextStep(frame));
-  assert.deepEqual(sequence, [1,2,3,4,5,6,7,8,1]);
-  for (const direction of directions) {
-    const dips = sequence.slice(0,8).filter(step => headDip(direction, step));
-    assert.deepEqual(dips, direction === 'left' || direction === 'right' ? [1,5] : [3,7]);
-  }
-});
-
-test('each horn choice changes both views and stays within the tile throughout each stride', () => {
-  assert.deepEqual(hornPixels(base, 'down'), []);
-  for (const ancestry of ['Dragonborn', 'Tiefling'] as const) {
-    const portraits = hornShapes.map(hornShape => portrait({ species: ancestry, hornShape, eyeColor: '#ce1364' }));
-    assert.equal(new Set(portraits).size, hornShapes.length);
-    assert.ok(portraits.every(image => image.includes('#ce1364')));
-    for (const direction of directions) {
-      const designs = hornShapes.map(hornShape => foregroundDetails({ ...base, species: ancestry, hornShape }, direction));
-      assert.equal(new Set(designs.map(pixels => JSON.stringify(pixels))).size, hornShapes.length);
-      for (const pixels of designs) {
-        for (const pixel of pixels) {
-          assert.ok(pixel.x >= 0 && pixel.y >= 0 && pixel.x + pixel.width <= 64 && pixel.y + 3 + pixel.height <= 64);
-        }
-      }
-    }
-  }
-});
-
-test('Dragonborn glasses follow the higher eye line in profile', () => {
-  const glasses = 'facial/glasses/round/adult';
-  assert.equal(accessoryOffset(glasses, 'down'), -2);
-  assert.equal(accessoryOffset(glasses, 'left'), -5);
-  assert.equal(accessoryOffset(glasses, 'right'), -5);
-  assert.equal(accessoryOffset('torso/armour/plate/male', 'left'), 0);
-});
-
-test('Dragonborn muzzle blends into the cheek above the mouth', () => {
-  const grid = portrait({ species: 'Dragonborn', hairStyle: 'Bald' }).split('|');
-  const ink = '#231b29';
-  for (let y = 35; y <= 40; y++) {
-    assert.ok(!grid.slice(y * 64 + 24, y * 64 + 37).includes(ink));
-  }
-  assert.equal(grid[45 * 64 + 19], ink);
-});
-
-test('both portrait horns remain visible at the temples across hairstyles', () => {
-  for (const hornShape of hornShapes) {
-    for (const hairStyle of Object.keys(hairStyles)) {
-      const grid = portrait({ species: 'Tiefling', hornShape, hairStyle }).split('|');
-      for (const temple of [18, 41]) {
-        const bone = grid.filter((color, i) => color === '#ebc38a' &&
-          Math.abs(i % 64 - temple) <= 6 && Math.floor(i / 64) < 20);
-        assert.ok(bone.length > 4, hornShape + ' with ' + hairStyle);
+test('each preview pose keeps a fixed floor and room for headgear', () => {
+  for (const ancestry of species) for (const direction of directions) {
+    for (const pose of Object.keys(frames) as (keyof typeof frames)[]) {
+      for (let frame=0;frame<frames[pose];frame++) {
+        const s = stance({ ...base,species:ancestry },direction,pose,frame);
+        assert.equal(s.ground,tileHeight-10);
+        assert.ok(s.top >= 54);
       }
     }
   }
@@ -219,4 +82,89 @@ test('each species keeps the head at native scale and the feet on the same basel
     assert.equal(body.x * 2 + body.width, frameSize);
     assert.equal(head.rows + body.rows + feet.rows, frameSize);
   }
+});
+
+test('each step plants the supporting foot through the opposite knee lift', () => {
+  for (let frame=1; frame<=8; frame++) {
+    const near = footfall(frame,false);
+    const far = footfall(frame,true);
+    assert.equal(Math.min(near.lift,far.lift),0);
+    assert.deepEqual(far,footfall(nextStep(frame+3),false));
+    if (frame<5) assert.equal(near.lift,0);
+  }
+  assert.ok(footfall(7,false).lift > footfall(6,false).lift);
+  assert.ok(footfall(7,false).lift > footfall(8,false).lift);
+});
+
+test('profile knees fold forward and hands counter the leading leg', () => {
+  for (const ancestry of species) {
+    const pose = (frame: number) => stance({...base,species:ancestry},'left','walk',frame);
+    for (const sign of [-1,1]) {
+      const contact = pose(sign === -1 ? 1 : 5);
+      const passing = pose(sign === -1 ? 7 : 3);
+      const { hip,knee,ankle } = leg(passing,sign);
+      assert.ok(knee.x < Math.min(hip.x,ankle.x)-8);
+      assert.ok(ankle.y < leg(contact,sign).ankle.y-10);
+      assert.ok(leg(contact,sign).ankle.x < leg(contact,-sign).ankle.x);
+      assert.ok(arm(contact,sign,'walk').hand.x > arm(contact,-sign,'walk').hand.x);
+      for (let frame=1;frame<=8;frame++) {
+        const { shoulder,elbow,hand } = arm(pose(frame),sign,'walk');
+        const cross = (elbow.x-shoulder.x)*(hand.y-elbow.y)-(elbow.y-shoulder.y)*(hand.x-elbow.x);
+        assert.ok(cross>50, 'forearm bends independently of the upper arm');
+      }
+    }
+  }
+});
+
+
+test('front and rear thighs meet under the coat without crossing the ankles', () => {
+  for (const ancestry of species) for (const direction of ['down','up'] as const) {
+    for (let frame=0;frame<9;frame++) {
+      const s = stance({...base,species:ancestry},direction,'walk',frame);
+      const left = leg(s,-1), right = leg(s,1);
+      assert.ok(right.hip.x-left.hip.x < s.width*.16);
+      assert.ok(right.ankle.x-left.ankle.x > s.width*.19);
+    }
+  }
+});
+
+test('the three-quarter rest pose releases into a forward walk with a fixed ground line', () => {
+  for (const characterClass of Object.keys(outfits) as Array<keyof typeof outfits>) {
+    const look = {...base,characterClass};
+    const idle = stance(look,'down','idle',0);
+    const still = stance(look,'down','walk',0);
+    const step = stance(look,'down','walk',1);
+    assert.ok(idle.resting && still.resting && !step.resting);
+    assert.equal(still.ground,step.ground);
+    assert.ok(leg(still,1).ankle.x > leg(step,1).ankle.x);
+    const { elbow, hand } = arm(idle,idle.beltHand,'idle');
+    assert.ok(Math.abs(hand.x-64) < Math.abs(elbow.x-64));
+    for (const attack of ['slash','shoot'] as const) {
+      assert.equal(stance(look,'down',attack,0).resting,false);
+    }
+  }
+});
+
+test('eight screen directions and random turns never repeat the current heading', () => {
+  const seen = new Set();
+  for (const x of [-1,0,1]) for (const y of [-1,0,1]) {
+    if (x || y) seen.add(facingDirection({x,y}));
+  }
+  assert.deepEqual(seen,new Set(directions));
+  assert.equal(facingDirection({x:-2,y:1}), 'down-left');
+  assert.equal(facingDirection({x:1,y:-3}), 'up');
+  for (const direction of directions) {
+    const turns = Array.from({length:7},(_,i) => nextDirection(direction,(i+.5)/7));
+    assert.equal(new Set(turns).size,7);
+    assert.ok(!turns.includes(direction));
+  }
+});
+
+test('skin shadows, ears and highlights use the skin dye independently of hair', () => {
+  for (const [r,g,b] of [[74,23,34],[138,45,28],[241,147,78],[255,204,120]]) {
+    assert.ok(faceTone(r,g,b)>0);
+  }
+  assert.ok(faceTone(22,46,148)<0);
+  assert.equal(faceTone(22,12,35),0);
+  assert.equal(faceTone(253,253,255),0);
 });

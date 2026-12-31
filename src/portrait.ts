@@ -1,4 +1,5 @@
-import { facePixels } from './face.ts';
+import { castSheet, heroSheet, paintHead, shoulders } from './cast.ts';
+import { ramp } from './regalia.ts';
 import { lineages } from './heritage.ts';
 import { pixelArt, shadeColor } from './pixel-art.ts';
 import type { Species } from './rules.ts';
@@ -66,9 +67,7 @@ export function portraitTheme(species: Species, lineage: string, override: strin
   return [scene, sky, light, dragonMetals[color]];
 }
 
-// Compose an 80px miniature around the original 64px portrait. Leave the
-// center clear so even the tallest headwear fits under the frame.
-export function portraitPixels(look: SpriteAppearance, theme: Theme) {
+export function portraitPixels(_look: SpriteAppearance, theme: Theme, frameOnly = false) {
   const [scene, sky, light, metal] = theme;
   const { pixels, dot, line, fill } = pixelArt();
   const ink = '#100f20';
@@ -77,7 +76,7 @@ export function portraitPixels(look: SpriteAppearance, theme: Theme) {
   const rim = shadeColor(metal, -.55);
   const glint = shadeColor(metal, .55);
   for (let y = 0; y < 80; y += 3) dot(shadeColor(sky, Math.min(.38, y / 75 - .35)), 0, y, 80, Math.min(3, 80 - y));
-  for (let i = 0; i < 32; i++) dot(light, 5 + (i * 19) % 70, 5 + (i * 13) % 34);
+  for (const [x,y] of [[11,16],[18,10],[65,11],[71,27]]) dot(light,x,y,2);
   for (let y = -7; y <= 7; y++) {
     const radius = Math.round(Math.sqrt(49 - y * y));
     dot(light, 60 - radius, 19 + y, 2 * radius + 1);
@@ -118,7 +117,10 @@ export function portraitPixels(look: SpriteAppearance, theme: Theme) {
     for (let i = 0; i < 30; i++) dot(i % 3 ? sky : light, (i * 23) % 72, 40 + i, 7);
     for (const x of [10, 17]) line(ink, x,19+x%4, x+2,21+x%4, x+4,19+x%4);
   }
-  for (const pixel of facePixels(look)) dot(pixel.color, pixel.x + 8, pixel.y + 12, pixel.width, pixel.height);
+  // Keep the landscape visible at the edges and separate the silhouette
+  // from its busiest details without resampling the face pixels.
+  fill(shadeColor(sky,.23), 11,53, 11,30, 25,18, 50,18, 68,31, 68,56, 49,71, 22,69);
+  if (frameOnly) pixels.length = 0;
   for (const [i, color] of [ink, metal, rim, ink].entries()) {
     const end = 79 - i;
     line(color, i,i, end,i, end,end, i,end, i,i);
@@ -133,4 +135,43 @@ export function portraitPixels(look: SpriteAppearance, theme: Theme) {
   fill(light, 37,3, 40,1, 43,3, 40,6);
   dot(glint, 39,2, 2);
   return pixels;
+}
+
+export const expressions = ['Neutral', 'Happy', 'Embarrassed', 'Angry'] as const;
+const requests = new WeakMap<HTMLCanvasElement, symbol>();
+
+const scenery = new WeakMap<HTMLCanvasElement, {key:string; background:HTMLCanvasElement; frame:HTMLCanvasElement}>();
+
+function portraitLayer(look: SpriteAppearance, theme: Theme, frame: boolean) {
+  const layer = document.createElement('canvas');
+  layer.width = layer.height = portraitSize*3;
+  const ctx = layer.getContext('2d')!;
+  for (const p of portraitPixels(look,theme,frame)) {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x*3,p.y*3,p.width*3,p.height*3);
+  }
+  return layer;
+}
+
+export async function renderPortrait(canvas: HTMLCanvasElement, look: SpriteAppearance, theme: Theme, root = './',
+  expression: typeof expressions[number] = 'Neutral') {
+  const request = Symbol();
+  requests.set(canvas,request);
+  const [sheet,heads] = await Promise.all([castSheet(root),heroSheet(root,look,expression !== 'Neutral')]);
+  if (requests.get(canvas) !== request) return;
+  const key = theme.join('/');
+  let layers = scenery.get(canvas);
+  if (layers?.key !== key) {
+    canvas.width = canvas.height = portraitSize*3;
+    layers = {key, background: portraitLayer(look,theme,false), frame: portraitLayer(look,theme,true)};
+    scenery.set(canvas,layers);
+  }
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(layers.background,0,0);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = ramp(look.skinColor,-.46);
+  ctx.fillRect(88,126,60,78);
+  ctx.drawImage(shoulders(sheet,look),-14,144,268,114);
+  paintHead(ctx,heads,expression === 'Neutral' ? 'rest' : expression,0,0,240);
+  ctx.drawImage(layers.frame,0,0);
 }

@@ -116,3 +116,10 @@ body:has(.audience dialog[open]) { overflow: hidden; }
   .summons input, .summons button { animation-delay: .3s; }
   @keyframes reveal { from { opacity: 0; transform: translateY(6px); } }
 }
+
+.gallery:is(.species,.class) canvas {
+  width: min(31%, 100px);
+  margin-inline: 1%;
+  height: auto;
+  aspect-ratio: 1;
+}

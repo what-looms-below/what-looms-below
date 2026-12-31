@@ -13,7 +13,7 @@ test('the oracle asks only for a name before the three grids', () => {
     ['species', species], ['class', Object.keys(classes)], ['background', Object.keys(backgrounds)],
   ] as const) {
     const grid = opening(stage, 'Human', 'Fighter', 'Soldier');
-    assert.match(grid, /id="gallery-motion"/);
+    assert.equal(grid.includes('id="gallery-motion"'), stage === 'background');
     const cards = grid.split('data-option="').slice(1);
     assert.deepEqual(cards.map(card => card.split('"')[0]).sort(), [...names].sort());
     for (const card of cards) assert.equal(card.match(/<canvas width="64" height="72">/g)?.length, 3);

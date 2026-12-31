@@ -14,16 +14,16 @@ test('wizard displays one topic at a time in the requested order', () => {
   const pages = [...html.matchAll(/<section class="wizard-page" data-step="(\d)"([^>]*)>/g)];
   assert.deepEqual(pages.map(page => Number(page[1])), [0, 1, 2, 3, 4, 5]);
   assert.deepEqual(pages.filter(page => !page[2].includes('hidden')).map(page => Number(page[1])), [1]);
-  assert.match(html, /name="gender"/);
+  assert.doesNotMatch(html, /name="gender"/);
   assert.match(html, /id="face-sprite" width="80" height="80"/);
-  assert.match(html, /name="skinColor"/);
-  assert.match(html, /name="hairStyle"/);
-  assert.match(html, /name="beardStyle"/);
+  assert.match(html, /name="skinDye"/);
+  assert.doesNotMatch(html, /name="hairStyle"/);
+  assert.doesNotMatch(html, /name="beardStyle"/);
   assert.match(html, /name="primaryColor" value="#526984"/);
   assert.match(html, /name="secondaryColor" value="#afc5c6"/);
-  assert.match(html, /name="headwear"/);
-  assert.match(html, /name="eyewear"/);
-  assert.match(html, /name="beardColor"/);
+  assert.doesNotMatch(html, /name="headwear"/);
+  assert.doesNotMatch(html, /name="eyewear"/);
+  assert.doesNotMatch(html, /name="beardColor"/);
   assert.match(html, /id="overworld-sprite" width="64" height="72"/);
   assert.deepEqual([...html.matchAll(/<canvas id="([^"]+)"/g)].map(match => match[1]), ['overworld-sprite', 'face-sprite']);
 });
@@ -60,7 +60,8 @@ test('general step owns the main choices while later steps hold detailed options
 test('species and class choices render their dependent fields', () => {
   const elf = wizardMarkup({ ...view, ancestry: 'Elf', data: (() => { const data = new FormData(); data.set('lineage', 'High Elf'); return data; })() });
   assert.match(elf, /name="highElfCantrip"/);
-  assert.match(elf, /Elf · Fighter/);
+  assert.doesNotMatch(elf, /Elf . Fighter/);
+  assert.match(elf, /data-face="5"/);
   const druid = wizardMarkup({ ...view, characterClass: 'Druid', order: 'Magician' });
   assert.match(druid, /name="druidCantrip2"/);
   assert.doesNotMatch(druid, /name="mastery0"/);
@@ -111,16 +112,15 @@ test('rolled scores show the actual kept dice and one dropped die', () => {
   assert.match(html, /data-swap="0"/);
 });
 
-test('the preview offers four directions and eye color, with horns only on horned species', () => {
+test('the fixed roster previews expressions and removes facial controls for all species', () => {
   const html = wizardMarkup(view);
-  assert.match(html, /name="eyeColor"/);
+  assert.doesNotMatch(html, /name="eyeColor"/);
   assert.doesNotMatch(html, /name="hornShape"/);
-  assert.match(html, /id="walk-toggle"/);
-  for (const direction of ['up', 'down', 'left', 'right']) {
-    assert.ok(html.includes('data-direction="' + direction + '"'));
-  }
+  assert.doesNotMatch(html, /walk-toggle|data-direction|next-frame|Sprite credits|Steel plate and tabard/);
+  assert.match(html, /id="expression".*Happy.*Embarrassed.*Angry/);
+  for (const key of ['skinDye','hairDye']) assert.ok(html.includes('name="' + key + '"'));
   for (const ancestry of ['Dragonborn', 'Tiefling'] as const) {
-    assert.match(wizardMarkup({ ...view, ancestry }), /name="hornShape"/);
+    assert.doesNotMatch(wizardMarkup({ ...view, ancestry }), /hornShape|fit-grip|eyesType|mouthType|earsType|browsType/);
   }
 });
 
@@ -148,4 +148,22 @@ test('species decisions precede the visual editor and have no size field', () =>
   assert.match(html, /Automatic · Wood Elf/);
   assert.match(html, /Speed 7 squares/);
   assert.match(html, /Druidcraft/);
+});
+
+test('the five illustrated choices keep the selected identity when revisiting species', () => {
+  const data = new FormData();
+  data.set('face','5');
+  const html = wizardMarkup({...view,data});
+  assert.equal(html.match(/name="face"/g)?.length,5);
+  assert.match(html,/name="face" value="5" checked/);
+  assert.equal(html.match(/data-face=/g)?.length,5);
+  assert.match(wizardMarkup(view),/name="face" value="2" checked/);
+});
+
+test('old gender choices open on the corresponding face without a gender field', () => {
+  const data = new FormData();
+  data.set('gender','Female');
+  assert.match(wizardMarkup({...view,data}),/name="face" value="3" checked/);
+  data.set('face','4');
+  assert.match(wizardMarkup({...view,data}),/name="face" value="4" checked/);
 });

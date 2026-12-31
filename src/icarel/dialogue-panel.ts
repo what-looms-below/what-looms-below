@@ -1,6 +1,4 @@
 import type { Npc, Line } from './dialogue';
-import { looks } from './dialogue';
-import { portraitPixels, portraitSize, portraitTheme } from '../portrait';
 
 type Context = CanvasRenderingContext2D;
 
@@ -29,7 +27,8 @@ function wrap(ctx: Context, text: string, width: number) {
 
 // Draw the full conversation at game resolution. Return the painted hit regions
 // so accessible controls and pointer input follow the same dynamic layout.
-export function paintPanel(canvas: HTMLCanvasElement, npc: Npc, line: Line, selected: number) {
+export function paintPanel(canvas: HTMLCanvasElement, npc: Npc, line: Line, selected: number,
+  portrait: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
   const width = Math.max(275, Math.min(544, Math.floor(canvas.clientWidth)));
   const textStart = width < 400 ? 82 : 114;
@@ -64,15 +63,9 @@ export function paintPanel(canvas: HTMLCanvasElement, npc: Npc, line: Line, sele
       }
     }
   }
-  ctx.save();
-  ctx.translate(17,17);
-  const scale = (textStart - 33) / portraitSize;
-  ctx.scale(scale, scale);
-  const look = looks[npc.look];
-  for (const pixel of portraitPixels(look, portraitTheme(look.species, '', ''))) {
-    box(pixel.color, pixel.x, pixel.y, pixel.width, pixel.height);
-  }
-  ctx.restore();
+  const size = textStart - 33;
+  box(gold,16,16,size+2,size+2);
+  ctx.drawImage(portrait,17,17,size,size);
   ctx.font = 'bold 19px Georgia, serif';
   ctx.fillStyle = gold;
   ctx.fillText(npc.name, textStart, 31, width - textStart - 50);

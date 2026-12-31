@@ -1,12 +1,13 @@
+import { dyes, faces, faceId, type Face } from './roster.ts';
 import { levelChoices } from './level-view.ts';
 import { backgroundGuide, backgroundKits, gamingSets } from './background-guide.ts';
 import { equipmentGuide, skillGuide } from './class-guide.ts';
 import { lineages, lineageGuide } from './heritage.ts';
-import { portraitOptions, portraitSize } from './portrait.ts';
+import { expressions, portraitOptions, portraitSize } from './portrait.ts';
 import { opening, type Stage } from './opening.ts';
 import { hasLevelOneChoices } from './class-choices.ts';
-import { directions, previewHeight } from './walk.ts';
-import { defaultHorns, hornShapes, outfits, hairStyles, beardStyles, headwearStyles } from './sprite.ts';
+import { previewHeight } from './walk.ts';
+import { outfits } from './sprite.ts';
 import { abilities, abilityRoll, backgrounds, classes, artisanTools, languages, musicalInstruments, originFeatDescription, skills, speciesTraits, spells, tools, type Background, type CharacterClass, type Species, type SpellList } from './rules.ts';
 
 const origins = ['Alert', 'Magic Initiate', 'Savage Attacker', 'Skilled'];
@@ -56,28 +57,21 @@ function speciesChoices({ ancestry, data, humanFeat }: WizardView): string {
   return fields.join('');
 }
 
-function walkControls(): string {
-  const arrows = { up: '↑', left: '←', down: '↓', right: '→' };
-  const buttons = directions.map(direction =>
-    `<button type="button" class="secondary" data-direction="${direction}" aria-label="Face ${direction}" title="Face ${direction}">${arrows[direction]}</button>`);
-  return `<div class="walk-controls" role="group" aria-label="Overworld walking preview">${buttons.join('')}<button type="button" class="secondary" id="walk-toggle">Pause</button></div>`;
-}
-
-function designerControls(characterClass: CharacterClass, species: Species): string {
+function designerControls(characterClass: CharacterClass, species: Species, face: Face): string {
   const outfit = outfits[characterClass];
+  const colors = dyes(species, face);
   return `<div class="designer-controls">
-    <h3>Character designer</h3>
-    <p>These choices are cosmetic. Your class determines your outfit.</p>
-    ${select('gender', 'Gender', ['Neutral', 'Female', 'Male'])}
-    <label>Skin color<input type="color" name="skinColor" value="#bc8064"></label>
-    <label>Eye color<input type="color" name="eyeColor" value="#448681"></label>
-    ${defaultHorns(species) ? select('hornShape', 'Horn shape', hornShapes) : '<span aria-hidden="true"></span>'}
-    ${select('hairStyle', 'Hair style', Object.keys(hairStyles))}
-    <label>Hair color<input type="color" name="hairColor" value="#342b28"></label>
-    ${select('beardStyle', 'Facial hair style', Object.keys(beardStyles))}
-    <label>Beard color<input type="color" name="beardColor" value="#342b28"></label>
-    ${select('headwear', 'Headwear', Object.keys(headwearStyles))}
-    ${select('eyewear', 'Eyewear', ['None', 'Round glasses'])}
+    <h3>Character appearance</h3>
+    <p>Choose a face, then adjust the colors in both previews.</p>
+    <fieldset class="roster"><legend>Face</legend>
+      ${faces.map(name => `<label>
+        <input type="radio" name="face" value="${name}"${face === name ? ' checked' : ''}>
+        <canvas aria-hidden="true" data-face="${name}" width="160" height="160"></canvas>
+        Face ${name}
+      </label>`).join('')}
+    </fieldset>
+    <label>Skin color<input type="color" name="skinDye" value="${colors.skinDye}"></label>
+    <label>${species === 'Dragonborn' ? 'Horn color' : 'Hair color'}<input type="color" name="hairDye" value="${colors.hairDye}"></label>
     <label>Primary outfit color<input type="color" name="primaryColor" value="${outfit.primaryColor}"></label>
     <label>Secondary outfit color<input type="color" name="secondaryColor" value="${outfit.secondaryColor}"></label>
   </div>`;
@@ -247,13 +241,20 @@ export function wizardMarkup(view: WizardView): string {
     <details class="rule-note"><summary>${ancestry} traits</summary>${summaryList(summaryItems(speciesTraits[ancestry]))}</details>
     <div class="designer"><div class="sprite-previews">
     <div class="sprite-card"><div class="sprite-stage overworld-stage"><canvas id="overworld-sprite" width="64" height="${previewHeight}" role="img" aria-label="Overworld sprite"></canvas></div><p>OVERWORLD</p></div>
-    <div class="sprite-card"><div class="sprite-stage face-stage"><canvas id="face-sprite" width="${portraitSize}" height="${portraitSize}" role="img" aria-label="Face portrait"></canvas></div><p>PORTRAIT</p></div>${walkControls()}
+    <div class="sprite-card"><div class="sprite-stage face-stage">
+      <div class="portrait-editor">
+        <canvas id="face-sprite" width="${portraitSize}" height="${portraitSize}" role="img" aria-label="Face portrait"></canvas>
+      </div>
+    </div><p>PORTRAIT</p></div>
+    <label class="portrait-theme">Portrait expression
+      <select id="expression">${expressions.map(name => '<option>'+name+'</option>').join('')}</select>
+    </label>
     <label class="portrait-theme">Portrait background &amp; frame
       <select name="portraitTheme">
         <option value="Automatic">Automatic · ${lineages[ancestry]?.includes(lineage) ? lineage : ancestry}</option>
         ${portraitOptions.map(name => `<option>${name}</option>`).join('')}
       </select>
-    </label><p class="sprite-description">${ancestry} · ${characterClass} <span> / </span> ${outfits[characterClass].description}</p><p class="sprite-description" id="sprite-error" role="status" hidden>Overworld artwork could not load. Check your connection and try again.</p><a class="sprite-description" href="./sprite-credits.txt" target="_blank" rel="noopener">Sprite credits</a></div>${designerControls(characterClass, ancestry)}</div>`)}
+    </label><p class="sprite-description" id="sprite-error" role="status" hidden>Character artwork could not load. Check your connection and try again.</p></div>${designerControls(characterClass, ancestry, faceId(data.get('face') ?? data.get('gender')))}</div>`)}
   ${page(2, `${heading('03', 'Class', 'Choose skills and starting equipment for your class.')}
     <p class="selection-summary">Class: <strong>${characterClass}</strong> · Change this on the General step.</p>
     <div class="rule-note">${summaryList([...summaryItems(classes[characterClass].proficiencies), `Saving throws: ${classes[characterClass].saves}`])}</div>

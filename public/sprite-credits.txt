@@ -5,9 +5,22 @@ https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generat
 
 The filenames below are relative to spritesheets/ in that revision.
 Each listed walk.png also credits idle.png, slash.png and shoot.png in the same directory.
-We use four-direction frames, recolored and layered with additional
-clasp, braid, horns, scales and facial details. The resulting overworld artwork is shared under
+The catalog retains credits for earlier player layers and the sprite generator.
+The nine turnaround sheets in heroes/ were generated for What Looms Below
+with OpenAI image generation, using the original player study and villagers.
+The class shoulders and jointed limb pieces in cast.png are original generated
+artwork. The game pairs the illustrated identities with class outfits.
+
+The earlier LPC-based overworld artwork is shared under
 CC BY-SA 3.0. Original artists, notes, licenses and sources follow.
+
+Separate NPC artwork in icarel/villagers.png (two portraits and two bodies)
+was generated for What Looms Below with OpenAI image generation using
+the project's original player study as a style reference.
+OpenAI image generation also produced the front, profile and rear torso panels in outfits.png from the original player and villager studies
+and the enemy poses in icarel/coconut-crab.png, crab-motion.png, harpy.png
+and harpy-flight.png. The game packs the poses into aligned cells and
+applies costume dyes, facing and movement at runtime.
 
 CC BY-SA 3.0   https://creativecommons.org/licenses/by-sa/3.0/
 OGA BY 3.0     https://static.opengameart.org/OGA-BY-3.0.txt

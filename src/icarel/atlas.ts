@@ -2,7 +2,7 @@ import { furniture, isFurniture, type Kind } from './map.ts';
 
 const scenery = { palm: 0, banana: 1, bush: 2, stall: 3, well: 4, boat: 6, crates: 7, tree: 8 };
 
-const sheets = ['houses', 'scenery', 'furniture', 'coconut-crab', 'interior-walls', 'wall-decor', 'workshop'] as const;
+const sheets = ['houses', 'scenery', 'furniture', 'coconut-crab', 'crab-motion', 'interior-walls', 'wall-decor', 'workshop'] as const;
 export type Atlases = Record<typeof sheets[number], HTMLImageElement>;
 
 export function loadAtlases(root: string, refresh?: () => void) {
