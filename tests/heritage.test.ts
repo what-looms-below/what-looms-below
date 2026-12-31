@@ -26,9 +26,7 @@ test('each lineage has its own theme and explains its effects', () => {
 });
 
 test('manual themes stay fixed across lineages and render within the portrait', () => {
-  const look = { species: 'Elf', characterClass: 'Fighter', skinColor: '#bc8064', hairColor: '#342b28',
-    gender: 'Neutral', eyeColor: '#448681', headwear: 'None', eyewear: 'None',
-    beardColor: '#342b28', hairStyle: 'Short', beardStyle: 'None' } as const;
+  const look = { species: 'Elf', characterClass: 'Fighter', skinColor: '#bc8064', hairDye: '#342b28', face: '2' } as const;
   const images = new Set<string>();
   for (const option of portraitOptions) {
     const theme = portraitTheme('Elf', 'Drow', option);

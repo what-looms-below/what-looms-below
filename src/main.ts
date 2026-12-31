@@ -1,3 +1,5 @@
+import { heroSheet } from './cast';
+import { dyes, hero, faceId } from './roster';
 import { combatStats, weaponLabel } from './icarel/equipment';
 import { levelGuide } from './level-guide';
 import { backgroundGuide } from './background-guide';
@@ -9,12 +11,12 @@ import { hasLevelOneChoices, classCantripCount, classSpellcasting, invocationDes
 import './style.css';
 import { updateChoices } from './choice-groups';
 import { wizardMarkup } from './wizard-view';
-import { defaultHorns, outfits, type SpriteAppearance } from './sprite';
-import { portraitPixels, portraitSize, portraitTheme } from './portrait';
+import { outfits, type SpriteAppearance } from './sprite';
+import { expressions, renderPortrait, portraitSize, portraitTheme } from './portrait';
 import { speciesSize } from './heritage';
 import { OverworldRenderer } from './overworld';
 import { initialCharacterChoices } from './defaults';
-import { abilities, abilityRoll, backgrounds, classes, hitPoints, lineageTraits, modifier, originFeatDescription, pointBuyBudget, pointBuySpent, rollAbility, skillOverlaps, skills, speciesTraits, speed, validScores, type Background, type CharacterClass, type Species, type SpellList } from './rules';
+import { abilities, abilityRoll, backgrounds, classes, hitPoints, lineageTraits, modifier, originFeatDescription, pointBuyBudget, pointBuySpent, rollAbility, skills, speciesTraits, speed, validScores, type Background, type CharacterClass, type Species, type SpellList } from './rules';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('The game root element is missing.');
@@ -54,45 +56,31 @@ function updatePortrait(form: HTMLFormElement): void {
 }
 
 function readAppearance(data: FormData): SpriteAppearance {
+  const base = hero(selected(data.get('species')) as Species, selected(data.get('class')) as CharacterClass,
+    faceId(data.get('face') ?? data.get('gender')));
   return {
-    species: selected(data.get('species')) as Species,
-    characterClass: selected(data.get('class')) as CharacterClass,
-    headwear: selected(data.get('headwear')) || 'None',
-    eyewear: selected(data.get('eyewear')) || 'None',
+    ...base,
+    skinColor: selected(data.get('skinDye')) || base.skinColor,
+    hairDye: selected(data.get('hairDye')) || base.hairDye,
     primaryColor: selected(data.get('primaryColor')),
     secondaryColor: selected(data.get('secondaryColor')),
-    eyeColor: field(data, 'eyeColor', '#448681'),
-    hornShape: selected(data.get('hornShape')) || undefined,
-    skinColor: field(data, 'skinColor', '#bc8064'),
-    hairColor: field(data, 'hairColor', '#342b28'),
-    beardColor: field(data, 'beardColor', '#342b28'),
-    gender: selected(data.get('gender')) || 'Neutral',
-    hairStyle: selected(data.get('hairStyle')) || 'Short',
-    beardStyle: selected(data.get('beardStyle')) || 'None',
   };
 }
 
-function drawFace(canvas: HTMLCanvasElement, appearance: SpriteAppearance, data: FormData) {
-  const context = canvas.getContext('2d')!;
-  context.clearRect(0, 0, canvas.width, canvas.height);
+function drawFace(canvas: HTMLCanvasElement, appearance: SpriteAppearance, data: FormData, expression = '') {
   const theme = portraitTheme(appearance.species, selected(data.get('lineage')), selected(data.get('portraitTheme')));
-  for (const pixel of portraitPixels(appearance, theme)) {
-    context.fillStyle = pixel.color;
-    context.fillRect(pixel.x, pixel.y, pixel.width, pixel.height);
-  }
+  void renderPortrait(canvas, appearance, theme, './', expressions.find(name => name === expression))
+    .catch(() => { const warning = root.querySelector<HTMLElement>('#sprite-error'); if (warning) warning.hidden = false; });
 }
 
 function paintPortrait(form: HTMLFormElement, appearance: SpriteAppearance, data: FormData) {
   for (const [id, kind] of [['face-sprite', 'face'], ['overworld-sprite', 'overworld']] as const) {
     const canvas = root.querySelector<HTMLCanvasElement>(`#${id}`);
     if (!canvas) continue;
-    const hair = appearance.hairStyle === 'Bald' ? 'bald' : appearance.hairStyle.toLowerCase() + ' hair';
-    const beard = appearance.beardStyle === 'None' ? 'no beard' : appearance.beardStyle.toLowerCase() + ' beard';
-    const accessories = [appearance.headwear, appearance.eyewear, appearance.hornShape && appearance.hornShape + ' horns'].filter(Boolean).filter(value => value !== 'None');
     const label = kind === 'face' ? 'Face portrait' : 'Overworld sprite';
-    canvas.setAttribute('aria-label', [`${label}, ${appearance.gender} ${appearance.species} ${appearance.characterClass}, ${hair}, ${beard}, ${appearance.eyeColor} eyes`, ...accessories].join(', '));
+    canvas.setAttribute('aria-label', [label, `Face ${appearance.face}`, appearance.species, appearance.characterClass].join(' '));
     if (kind === 'face') {
-      drawFace(canvas, appearance, data);
+      drawFace(canvas, appearance, data, form.querySelector<HTMLSelectElement>('#expression')?.value);
     } else {
       const warning = form.querySelector<HTMLElement>('#sprite-error')!;
       overworld.draw(canvas, appearance).then(drawn => {
@@ -150,22 +138,7 @@ function validatePage(form: HTMLFormElement, pageIndex: number): boolean {
   }
   if (!message && pageIndex === 3) {
     const background = selected(data.get('background')) as Background;
-    const characterClass = selected(data.get('class')) as CharacterClass;
     const ancestry = selected(data.get('species')) as Species;
-    const proficiencies = [
-      ...backgrounds[background].skills.map(skill => ({ skill, source: `${background} background` })),
-      ...list(data, 'classSkill', classes[characterClass].count).map(skill => ({ skill, source: `${characterClass} class` })),
-    ];
-    if (ancestry === 'Elf') proficiencies.push({ skill: selected(data.get('elfSkill')), source: 'Elf Keen Senses' });
-    if (ancestry === 'Human') {
-      proficiencies.push({ skill: selected(data.get('humanSkill')), source: 'Human Skillful' });
-      if (selected(data.get('humanFeat')) === 'Skilled') proficiencies.push(...list(data, 'skilled', 3).filter(value => skills.includes(value)).map(skill => ({ skill, source: 'Skilled feat' })));
-    }
-    const overlaps = skillOverlaps(proficiencies);
-    if (overlaps.length) {
-      if (overlaps.some(overlap => overlap.sources.includes(`${background} background`))) page?.querySelector('.background-details')?.classList.add('has-error');
-      message = `Overlapping skill ${overlaps.length === 1 ? 'proficiency' : 'proficiencies'}: ${overlaps.map(overlap => `${overlap.skill} (${overlap.sources.join(' and ')})`).join('; ')}. Go back to Species or Class to change a skill, or choose a different background on General.`;
-    }
     if (!message && ancestry === 'Human' && selected(data.get('humanFeat')) === 'Magic Initiate') {
       const humanList = selected(data.get('humanMagicList'));
       if ((background === 'Acolyte' && humanList === 'Cleric') || (background === 'Sage' && humanList === 'Wizard')) {
@@ -210,13 +183,21 @@ function render(previous?: FormData, stage: Stage = 'name'): void {
     if ((control instanceof HTMLInputElement || control instanceof HTMLSelectElement) && typeof value === 'string') control.value = value;
   }
   // Defaults are selected only on initial render or when a controlling choice changes.
-  for (const [name, fallback] of Object.entries({ class: characterClass, species: ancestry, background, method, bonusMode: '+2 and +1', order, humanFeat, humanMagicList: magicList, gender: 'Neutral', hairStyle: 'Short', beardStyle: 'None', headwear: 'None', eyewear: 'None', hornShape: defaultHorns(ancestry) || '' })) {
+  for (const [name, fallback] of Object.entries({ class: characterClass, species: ancestry, background, method, bonusMode: '+2 and +1', order, humanFeat, humanMagicList: magicList })) {
     const control = form.elements.namedItem(name);
     if (control instanceof HTMLSelectElement && !control.value) control.value = fallback;
   }
   const selects = form.querySelectorAll('select');
-  updateChoices(selects);
-  overworld.bind(form, () => updatePortrait(form));
+  updateChoices(selects, { background, characterClass });
+  overworld.stop();
+  if (currentStep === 1) {
+    for (const canvas of form.querySelectorAll<HTMLCanvasElement>('[data-face]')) {
+      const look = hero(ancestry, characterClass, faceId(canvas.dataset.face));
+      void heroSheet('./', look).then(sheet => {
+        canvas.getContext('2d')?.drawImage(sheet,0,0,240,240,0,0,160,160);
+      }).catch(() => { form.querySelector<HTMLElement>('#sprite-error')!.hidden = false; });
+    }
+  }
   updatePortrait(form);
   const updateScores = () => {
     if (currentStep !== 4) return;
@@ -228,7 +209,31 @@ function render(previous?: FormData, stage: Stage = 'name'): void {
     }
   };
   updateScores();
+  let colourFrame: number | undefined;
   form.addEventListener('input', event => {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.type === 'color') {
+      // The native picker can emit several values before the browser paints.
+      colourFrame ??= requestAnimationFrame(() => {
+        colourFrame = undefined;
+        if (form.isConnected) updatePortrait(form);
+      });
+      return;
+    }
+    if (input instanceof HTMLInputElement && input.name === 'face') {
+      const colors = dyes(ancestry, input.value);
+      for (const key of ['skinDye','hairDye'] as const) {
+        const picker = form.elements.namedItem(key) as HTMLInputElement;
+        if (picker.value === picker.defaultValue) picker.value = colors[key];
+        picker.defaultValue = colors[key];
+      }
+    }
+    if (input instanceof HTMLSelectElement && (input.id === 'expression' || input.name === 'portraitTheme')) {
+      const data = new FormData(form);
+      drawFace(form.querySelector<HTMLCanvasElement>('#face-sprite')!, readAppearance(data), data,
+        form.querySelector<HTMLSelectElement>('#expression')!.value);
+      return;
+    }
     updatePortrait(form);
     updateScores();
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) { event.target.removeAttribute('aria-invalid'); event.target.removeAttribute('aria-describedby'); }
@@ -258,7 +263,7 @@ function render(previous?: FormData, stage: Stage = 'name'): void {
       card.querySelector('em')!.textContent = story;
       card.querySelector('p')!.textContent = effect;
     }
-    updateChoices(selects);
+    updateChoices(selects, { background, characterClass });
     target.removeAttribute('aria-invalid');
     target.removeAttribute('aria-describedby');
     if (['method', 'bonusMode', 'order', 'divineOrder', 'invocation', 'humanFeat', 'humanMagicList', 'lineage'].includes(target.name)) {
@@ -424,13 +429,8 @@ function showCharacter(character: Character, warning?: string): void {
   explore.textContent = 'Explore Icarel →';
   if (!warning) sheet.append(explore);
   add('p', `${character.species} ${character.class} · ${character.background}`);
-  const { headwear, eyewear, primaryColor, secondaryColor } = character.choices;
-  if (primaryColor && secondaryColor) {
-    const accessories = [headwear, eyewear].filter(item => item && item !== 'None');
-    add('p', [outfits[character.class].description, primaryColor, secondaryColor, ...accessories].join(' · '));
-  }
-  if (character.choices.eyeColor) add('p', `Eyes: ${character.choices.eyeColor}${character.choices.hornShape ? ' · Horns: ' + character.choices.hornShape : ''}`);
-  if (character.choices.skinColor) add('p', `Appearance: ${character.choices.gender ? character.choices.gender + ', ' : ''}skin ${character.choices.skinColor}, ${character.choices.hairStyle.toLowerCase()} hair (${character.choices.hairColor}), ${character.choices.beardStyle.toLowerCase()} beard${character.choices.beardStyle === 'None' ? '' : ' (' + (character.choices.beardColor || character.choices.hairColor) + ')'}.`);
+  const { face, gender, primaryColor, secondaryColor } = character.choices;
+  add('p', [`Face ${faceId(face ?? gender)}`, outfits[character.class].description, primaryColor, secondaryColor].filter(Boolean).join(' · '));
   if (warning) add('p', warning);
   add('p', `Hit points ${character.hitPoints}  ·  Speed ${character.speed} ft.  ·  ${character.size}  ·  Proficiency bonus +2`);
   const combat = combatStats(character);

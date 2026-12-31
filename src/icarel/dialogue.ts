@@ -1,19 +1,18 @@
 import type { Point } from './map.ts';
-import type { SpriteAppearance } from '../sprite.ts';
 
 export const looks = {
   Dwarf: {
-    species: 'Dwarf', gender: 'Male', characterClass: 'Bard', skinColor: '#c78860',
+    species: 'Dwarf', face: '1', characterClass: 'Bard', skinColor: '#c78860',
     hairStyle: 'Short', hairColor: '#e1d2b7', beardStyle: 'Long', beardColor: '#efddbb',
     eyeColor: '#325449', headwear: 'Headband', eyewear: 'None',
     primaryColor: '#18716b', secondaryColor: '#da792b',
   },
   Human: {
-    species: 'Human', gender: 'Female', characterClass: 'Ranger', skinColor: '#986449',
+    species: 'Human', face: '3', characterClass: 'Ranger', skinColor: '#986449',
     hairStyle: 'Bun', hairColor: '#442c31', beardStyle: 'None', beardColor: '#442c31',
     eyeColor: '#47302a', headwear: 'None', eyewear: 'None',
   },
-} satisfies Record<string, SpriteAppearance>;
+} as const;
 
 export interface Reply {
   label: string;

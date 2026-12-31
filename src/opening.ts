@@ -1,8 +1,10 @@
+import { portraitTheme, renderPortrait } from './portrait.ts';
+import { hero } from './roster.ts';
 import type { OverworldRenderer } from './overworld.ts';
 import { frameSize, previewHeight } from './walk.ts';
 import { guide, type Entry } from './origin-guide.ts';
 import { backgrounds, classes, species, type Species, type CharacterClass, type Background } from './rules.ts';
-import { defaultHorns, outfits, type SpriteAppearance } from './sprite.ts';
+import { outfits, type SpriteAppearance } from './sprite.ts';
 
 export const stages = ['name', 'species', 'class', 'background'] as const;
 export type Stage = typeof stages[number];
@@ -35,11 +37,11 @@ export function opening(stage: Stage | null, ancestry: Species, job: CharacterCl
   </div>`;
   return `${fields}<div class="audience">
     <button type="button" class="secondary" id="back">← Back</button>
-    <button type="button" class="secondary" id="gallery-motion">Pause</button>
+    ${stage === 'background' ? '<button type="button" class="secondary" id="gallery-motion">Pause</button>' : ''}
     <p class="inscription">Choose your ${stage}</p>
     <h2 tabindex="-1">“${prompts[stage]}”</h2>
     <p id="lore" role="status">Select a ${stage} to see its traits before confirming.</p>
-    <p id="gallery-warning" role="status" hidden>Some overworld sprites could not load.</p>
+    <p id="gallery-warning" role="status" hidden>Some character images could not load.</p>
     <div class="gallery ${stage}">${options[stage].map(name => `
       <button type="button" data-option="${name}" aria-haspopup="dialog">
         <span aria-hidden="true">${`<canvas width="${frameSize}" height="${previewHeight}"></canvas>`.repeat(3)}</span>${name}
@@ -54,32 +56,9 @@ const costumes: Record<Background, CharacterClass> = {
 };
 
 function addTrio(sprites: Map<HTMLCanvasElement, SpriteAppearance>, button: HTMLElement, ancestry: Species, job?: CharacterClass): void {
-  const skins: Partial<Record<Species, string[]>> = {
-    Orc: ['#759578', '#a8ad75', '#597a68'], Tiefling: ['#b26278', '#9773bd', '#cb684a'],
-    Dragonborn: ['#469d98', '#cc8744', '#b74938'], Goliath: ['#897879', '#a4a8ba', '#827e92'],
-  };
-  // Give each card a stable cast, including when revisiting a grid.
-  const row = job ? options.class.indexOf(job) : species.indexOf(ancestry);
-  const styles = ['Long', 'Bun', 'Curls', 'Mohawk', 'Bob', 'Locs', 'Short', 'Afro', 'Buzz cut'];
-  const hairColors = ['#492e23', '#eee0bd', '#b95732', '#281f32', '#a47a51', '#e3b35e', '#433043'];
-  const beards = ['Stubble', 'Trimmed', 'French', 'None', 'Medium', 'Chevron'];
-  const hats: Partial<Record<CharacterClass, string>> = {
-    Wizard: 'Wizard hat', Rogue: 'Hood', Monk: 'Headband', Cleric: 'Tiara',
-    Ranger: 'Hood', Paladin: 'Crown', Bard: 'Headband', Sorcerer: 'Tiara',
-  };
   button.querySelectorAll('canvas').forEach((canvas, i) => {
-    const hairColor = hairColors[(row + i * 2) % hairColors.length];
     const characterClass = job ?? (['Ranger', 'Fighter', 'Bard'] as const)[i];
-    const look: SpriteAppearance = {
-      species: ancestry, characterClass, gender: ['Female', 'Male', 'Neutral'][i],
-      skinColor: (skins[ancestry] ?? ['#93573f', '#cb9067', '#efbe91'])[(row + i) % 3],
-      hairColor, beardColor: hairColor, eyeColor: '#378887',
-      hairStyle: styles[(row + i * 4) % styles.length],
-      beardStyle: ancestry === 'Dwarf' ? ['None', 'Long', 'Braided'][i] : i === 1 ? beards[row % beards.length] : 'None', hornShape: defaultHorns(ancestry),
-      headwear: job && (i === 1 || job === 'Wizard' || job === 'Rogue') ? hats[job] ?? 'None' : 'None',
-      eyewear: (characterClass === 'Wizard' || ancestry === 'Gnome') && i === 1 ? 'Round glasses' : 'None',
-    };
-    sprites.set(canvas, look);
+    sprites.set(canvas, hero(ancestry, characterClass, ['3', '1', '2'][i]));
   });
 }
 
@@ -120,8 +99,15 @@ export function bindGrid(form: HTMLFormElement, stage: Grid, ancestry: Species, 
       dialog.scrollTop = 0;
     };
   });
-  renderer.drawGallery(sprites, form.querySelector<HTMLButtonElement>('#gallery-motion')!,
-    form.querySelector<HTMLElement>('#gallery-warning')!);
+  const warning = form.querySelector<HTMLElement>('#gallery-warning')!;
+  if (stage === 'background') {
+    renderer.drawGallery(sprites, form.querySelector<HTMLButtonElement>('#gallery-motion')!, warning);
+    return;
+  }
+  renderer.stop();
+  for (const [canvas, look] of sprites) {
+    void renderPortrait(canvas, look, portraitTheme(look.species, '', '')).catch(() => { warning.hidden = false; });
+  }
 }
 
 // Commit only on confirmation. Keep custom dyes and unrelated later choices.
@@ -136,7 +122,7 @@ export function commitChoice(data: FormData, stage: Grid, name: string): void {
   const dependent = {
     class: /^(classSkill|classEquipment|classTool|bardInstrument|expertise|mastery|druidCantrip|druidSpell|classCantrip|classSpell|spellbook|divineOrder|invocation|tome|fightingStyle|order|rogueLanguage)/,
     background: /^(bonus1|bonus2|backgroundEquipment|backgroundMagic|gamingSet)/,
-    species: /^(lineage|speciesMagicAbility|elfSkill|highElfCantrip|human|hornShape)/,
+    species: /^(skinDye|hairDye|lineage|speciesMagicAbility|elfSkill|highElfCantrip|human|hornShape)/,
   };
   for (const key of [...data.keys()]) if (dependent[stage].test(key)) data.delete(key);
   data.set(stage, name);

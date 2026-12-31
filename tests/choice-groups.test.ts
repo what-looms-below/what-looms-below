@@ -35,3 +35,38 @@ test('related but independent choices can reuse the same value', () => {
     assert.ok(!next.options[1].disabled);
   }
 });
+
+function trainingChoice(name: string,value = '') {
+  return { name,value,options:['','Arcana','History','Stealth','Perception','Thieves’ Tools','Herbalism Kit']
+    .map(value => ({ value,disabled:false })) };
+}
+
+test('fixed background and class proficiencies disable options and clear conflicting defaults', () => {
+  const skill = trainingChoice('humanSkill','Arcana');
+  const tool = trainingChoice('skilled0','Herbalism Kit');
+  const job = trainingChoice('classSkill0','History');
+  const group = [skill,tool,job];
+  updateChoices(group,{background:'Sage',characterClass:'Druid'});
+  for (const select of group) {
+    assert.equal(select.value,'');
+    assert.deepEqual(select.options.filter(o => o.disabled).map(o => o.value),['Arcana','History','Herbalism Kit']);
+  }
+  updateChoices(group,{background:'Criminal',characterClass:'Rogue'});
+  assert.equal(skill.options[1].disabled,false);
+  assert.ok(tool.options[5].disabled);
+});
+
+test('editing species takes priority over a draft class choice and leaves expertise independent', () => {
+  const elf = trainingChoice('elfSkill');
+  const job = trainingChoice('classSkill0','Perception');
+  const expertise = trainingChoice('expertise0','Perception');
+  const sync = () => updateChoices([job,elf,expertise],{background:'Soldier',characterClass:'Rogue'});
+  sync();
+  assert.ok(!elf.options[4].disabled);
+  elf.value = 'Perception';
+  sync();
+  assert.equal(job.value,'');
+  assert.ok(job.options[4].disabled);
+  assert.equal(expertise.value,'Perception');
+  assert.ok(!expertise.options[4].disabled);
+});

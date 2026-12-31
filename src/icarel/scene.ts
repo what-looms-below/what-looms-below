@@ -9,14 +9,15 @@ import { entrancePath, outline } from './entrances';
 import { drawFloor, windows, foregroundStairs } from './storage-art';
 import { frameFor, loadAtlases, type Atlases } from './atlas';
 import { drawWreck } from './wreck';
-import { walkCrab } from './crab-art';
+import { drawCrab } from './crab-art';
 import { drawHarpy } from './harpy-art';
 import { crabPose } from './crab';
 import type { Battle, Participant } from './battle';
 import { footPosition, paintStrike, type Motion } from './battle-motion';
 import { OverworldRenderer } from '../overworld';
 import type { SpriteAppearance } from '../sprite';
-import { bodyBands, directions, frameSize, previewHeight, type Direction } from '../walk';
+import { tileWidth, tileHeight } from '../costume';
+import { directions, frameSize, previewHeight, type Direction } from '../walk';
 import { behindPier, elevation, halfHeight, halfWidth, project, props, type Point, type Prop } from './map';
 import { drawFoam, drawOcean, origin, paintTerrain } from './terrain';
 
@@ -164,14 +165,11 @@ function drawRoute(ctx: CanvasRenderingContext2D, start: Point, steps: Point[]) 
 
 export async function heroArt(renderer: OverworldRenderer, appearance: SpriteAppearance) {
   const strips = await Promise.all(directions.map(direction => renderer.walkStrip(appearance, direction)));
-  const bands = bodyBands(appearance.species);
   const poses = new Map<string, HTMLCanvasElement[]>();
   async function combatPoses() {
     await Promise.all((['idle', 'slash', 'shoot'] as const).map(async pose => {
       if (poses.has(pose)) return;
-      // Optional layers in older LPC outfits can lack an animation. Keep the walking art usable.
-      const rows = await Promise.all(directions.map(d => renderer.animationStrip(appearance, d, pose)))
-        .catch(() => strips);
+      const rows = await Promise.all(directions.map(d => renderer.animationStrip(appearance, d, pose)));
       poses.set(pose, rows);
     }));
   }
@@ -186,16 +184,17 @@ export async function heroArt(renderer: OverworldRenderer, appearance: SpriteApp
     const pose = heroMotion?.kind ?? (idle && time ? 'idle' : 'walk');
     const rows = poses.get(pose) ?? strips;
     const strip = rows[directions.indexOf(direction)];
-    const count = strip.width / frameSize;
+    const count = strip.width / tileWidth;
     let column = frame;
     if (heroMotion) {
-      column = rows === strips ? 1 + Math.floor(heroMotion.progress * 4) % (count - 1) :
+      column = rows === strips ? 1 + Math.floor(heroMotion.progress * (count - 1)) % (count - 1) :
         Math.min(count - 1, Math.floor(heroMotion.progress * count));
     } else if (pose === 'idle') column = Math.floor(time * 1.65) % 2;
-    for (const band of bands) {
-      ctx.drawImage(strip, column * frameSize, band.sourceY, frameSize, band.rows,
-        x - frameSize / 2 + band.x, y - lift - previewHeight + 5 + band.y, band.width, band.height);
-    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(strip,column*tileWidth,0,tileWidth,tileHeight,
+      x-frameSize/2,y-lift-previewHeight+5,frameSize,previewHeight);
+    ctx.restore();
   }
   return { draw, combatPoses };
 }
@@ -224,12 +223,17 @@ export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppea
     'floor' in source ? undefined : heroArt(renderer, source),
     Promise.all(Object.values(images).map(image => image.decode())),
   ]);
-  const art = new Map<Npc['look'], Awaited<ReturnType<typeof npcArt>>>();
+  const art = new Map<Npc['look'], ReturnType<typeof npcArt>>();
+  const villagers = new Image();
   let place = initial;
   async function enter(next: Location) {
     if (next.interior === 'cellar') await playerArt?.combatPoses();
-    for (const { look } of next.npcs) {
-      if (!art.has(look)) art.set(look, await npcArt(renderer, look));
+    if (next.npcs.length) {
+      if (!villagers.src) villagers.src = (layout?.root ?? './') + 'icarel/villagers.png';
+      await villagers.decode();
+      for (const { look } of next.npcs) {
+        if (!art.has(look)) art.set(look, npcArt(villagers, look));
+      }
     }
     place = next;
     scene = undefined;
@@ -287,6 +291,7 @@ export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppea
   await enter(initial);
   return {
     enter,
+    portrait: (look: Npc['look']) => art.get(look)!.portrait,
     // Percentage coordinates keep hit areas aligned when CSS scales the canvas.
     targetPosition(tile: Point) {
       tile = displayed(tile);
@@ -444,7 +449,7 @@ export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppea
       for (const npc of npcs) {
         const point = project(npc, heightAt(npc), angle);
         const left = Math.round(point.x), feet = Math.round(point.y);
-        if (npc === active) prompt = { x: left + dx, y: feet + dy - 50 };
+        if (npc === active) prompt = { x: left + dx, y: feet + dy - 56 };
         const images = art.get(npc.look)!;
         actors.push({ ...point, draw() {
           ctx.fillStyle = '#532e4777';
@@ -477,7 +482,6 @@ export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppea
           ctx.beginPath();
           ctx.ellipse(point.x, point.y, 12, 4, 0, 0, Math.PI * 2);
           ctx.fill();
-          const snap = moving?.kind === 'slash' ? Math.sin(moving.progress * Math.PI) : 0;
           if (crab?.glowing) {
             const light = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, halfWidth * 2);
             light.addColorStop(0, '#ffef8777');
@@ -491,7 +495,8 @@ export async function createScene(canvas: HTMLCanvasElement, source: SpriteAppea
             ctx.rotate(Math.PI);
             ctx.translate(-point.x, -point.y + 12);
           }
-          if (pose.frame === 2) walkCrab(ctx, item.atlas, point, pose.stride, snap);
+          if (pose.frame === 2) drawCrab(ctx, images['crab-motion'], point, time, moving,
+            !crab && !layout ? pose.stride : undefined);
           else drawSprite(ctx, { ...item, ...point, bottom: Math.round(point.y + 1), index: pose.frame, width: pose.width }, time);
           ctx.restore();
         } });
