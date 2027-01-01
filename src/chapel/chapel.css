@@ -1,0 +1,8 @@
+.chapel .viewport { background: #0c1527; }
+.chapel .viewport > canvas { object-fit: contain; }
+.chapel .rotation[hidden] { display: none; }
+.chapel footer.toolbar { padding: .5rem; }
+@media (max-width: 720px) {
+  .chapel h1 { font-size: 1.15rem; max-width: 55vw; }
+  .chapel .village-title { grid-template-columns: auto 1fr auto; text-align: center; }
+}

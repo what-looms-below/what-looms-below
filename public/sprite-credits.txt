@@ -434,3 +434,5 @@ Original jungle harpy artwork generated for What Looms Below; packed into eight 
 
 public/icarel/houses.png, scenery.png, furniture.png and wall-decor.png
 Original Icarel environment sheets regenerated with OpenAI image generation from the project's earlier atlases and its building and prop studies in concept-art/icarel.
+
+Chapel scenes (chapel/*.png and src/chapel/{elf,varkin,stonehouse,offerings}.png): original landscapes, blue stone textures, star-inlaid grey paving, moon shrine, wall fixtures, furniture and resident sprites generated with OpenAI image generation for What Looms Below.

@@ -2,6 +2,12 @@
 
 A TypeScript browser RPG in development.
 
+## Starting locations
+
+The exploration link on a new or saved character sheet follows the character's background. Acolytes start in the shared bedroom of a blue-stone chapel (`?chapel`). Criminals, Sages and Soldiers start in Icarel. The separate **Explore Icarel** shortcut always opens the village.
+
+Walk with ZQSD, the arrow keys or the touch pad. In the bedroom and chapel, **A/E** rotate the camera through four views. Nearby doors and people light up. Press **F** to travel, **E** to talk, or tap the prompt. When E is assigned to conversation, the right rotation button still turns the camera. Walk around the central moon monument to hear Father Pomic preach about Vula, goddess of the moon. The carved door to Father Pomic’s room behind the pulpit is locked. Outdoors the garden and bay use fixed views. Reduced motion pauses the priest’s gestures, quills, swaying fronds, water, reflections and drifting clouds. Follow the steps down from the chapel and turn right to reach the stream. Cross the footbridge for the crops or follow the stream north to find Varkin. He turns to face you during conversation. Reloading returns you to the bedroom.
+
 ## Explore Icarel
 
 Select **Explore Icarel** in the character creator or open `?icarel` on the game URL. The prototype uses the character saved in this browser on the same origin, or the starter Fighter if there is no save. Walking does not change your save.
