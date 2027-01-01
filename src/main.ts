@@ -1,3 +1,4 @@
+import { startingLevel } from './starting-level';
 import { heroSheet } from './cast';
 import { dyes, hero, faceId } from './roster';
 import { combatStats, weaponLabel } from './icarel/equipment';
@@ -425,8 +426,9 @@ function showCharacter(character: Character, warning?: string): void {
   add('p', 'YOUR LEVEL 1 CHARACTER').className = 'eyebrow';
   add('h2', character.name);
   const explore = document.createElement('a');
-  explore.href = '?icarel';
-  explore.textContent = 'Explore Icarel →';
+  const start = startingLevel(character.background);
+  explore.href = start.href;
+  explore.textContent = start.label + ' →';
   if (!warning) sheet.append(explore);
   add('p', `${character.species} ${character.class} · ${character.background}`);
   const { face, gender, primaryColor, secondaryColor } = character.choices;
@@ -510,6 +512,9 @@ if (new URLSearchParams(location.search).has('playtest') && parent !== window) {
     await play(root, hero, readProject(event.data.playtest));
   }
   window.addEventListener('message', receiveLevel);
+} else if (new URLSearchParams(location.search).has('chapel')) {
+  const hero = villageHero();
+  void import('./chapel/play').then(({ playChapel }) => playChapel(root, hero));
 } else if (new URLSearchParams(location.search).has('icarel')) {
   const hero = villageHero();
   void import('./icarel/play').then(({ play }) => play(root, hero));

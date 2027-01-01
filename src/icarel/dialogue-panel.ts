@@ -1,4 +1,4 @@
-import type { Npc, Line } from './dialogue';
+import type { Speaker, Line } from './dialogue';
 
 type Context = CanvasRenderingContext2D;
 
@@ -27,7 +27,7 @@ function wrap(ctx: Context, text: string, width: number) {
 
 // Draw the full conversation at game resolution. Return the painted hit regions
 // so accessible controls and pointer input follow the same dynamic layout.
-export function paintPanel(canvas: HTMLCanvasElement, npc: Npc, line: Line, selected: number,
+export function paintPanel(canvas: HTMLCanvasElement, npc: Speaker, line: Line, selected: number,
   portrait: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
   const width = Math.max(275, Math.min(544, Math.floor(canvas.clientWidth)));

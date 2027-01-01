@@ -12,9 +12,10 @@ Before generating or revising any artwork, read [ART-BIBLE.md](ART-BIBLE.md) and
 
 The bible supersedes older GBA styling in the art and camera guides. For level work check the route and landmark from each view. For players and NPCs compare silhouette, fastenings and colours across both scales. For combat check idle, movement and attack poses against arena overlays.
 
-Read the relevant guide before work in these areas. The project skills live in `.agents/skills/`.
+Read the relevant guide before work in these areas. The project skills live in `.agents/skills/` and `project-guides/`.
 Some guides still reference the former `skills/` location; resolve those references under `.agents/skills/` instead.
 
+- [Exploration scenes](project-guides/exploration-scenes/SKILL.md) covers background starts, camera rotation, layering, ambient animation, NPC interactions and the Acolyte route. Read it alongside the relevant art and dialogue guides for exploration work.
 - `.agents/skills/game-art/SKILL.md`: concept art, pixel art and game assets.
 - `.agents/skills/wlb-concept-art/SKILL.md`: detailed concept-art and four-camera workflow, including a projection helper.
 - `.agents/skills/wlb-pixel-levels/SKILL.md`: turning concepts into editable levels and assets, including a level validator.

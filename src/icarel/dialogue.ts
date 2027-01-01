@@ -21,7 +21,8 @@ export interface Reply {
   disabled?: boolean;
 }
 export interface Line { text: string; replies: Reply[] }
-export interface Npc extends Point { name: string; look: keyof typeof looks; lines: Line[] }
+export interface Speaker { name: string; lines: Line[] }
+export interface Npc extends Point, Speaker { look: keyof typeof looks }
 
 const offer = [
   { label: 'Yes', next: 2, revisit: 3 },
@@ -42,12 +43,12 @@ export const chief: Npc = {
 };
 
 export function conversation(player: string) {
-  const greetings = new Map<Npc, number>();
-  function line(npc: Npc, index = greetings.get(npc) ?? 0) {
+  const greetings = new Map<Speaker, number>();
+  function line(npc: Speaker, index = greetings.get(npc) ?? 0) {
     const { text, replies } = npc.lines[index];
     return { text: text.replaceAll('{player}', () => player), replies };
   }
-  function answer(npc: Npc, reply: Reply) {
+  function answer(npc: Speaker, reply: Reply) {
     if (reply.disabled) return;
     if (reply.revisit !== undefined) greetings.set(npc, reply.revisit);
     if (reply.next !== null) return line(npc, reply.next);
